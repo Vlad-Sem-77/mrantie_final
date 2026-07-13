@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Haptics from "expo-haptics";
+import { LinearGradient } from "expo-linear-gradient";
 import * as Sharing from "expo-sharing";
 import React, { useMemo, useState } from "react";
 import {
@@ -228,17 +229,21 @@ export default function StatsScreen() {
   const ListHeader = (
     <>
       {/* Big net income card */}
-      <View
-        style={[
-          styles.netCard,
-          { backgroundColor: isPositive ? "#E8F8EF" : "#FDE8EC" },
-        ]}
+      <LinearGradient
+        colors={
+          isPositive
+            ? [colors.income + "38", colors.income + "12"]
+            : [colors.expense + "38", colors.expense + "12"]
+        }
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.netCard}
       >
         <Text style={styles.netCardLabel}>Чистый доход</Text>
         <Text
           style={[
             styles.netCardValue,
-            { color: isPositive ? "#1A7A40" : "#C0392B" },
+            { color: isPositive ? colors.income : colors.expense },
           ]}
         >
           {isPositive ? "+" : ""}
@@ -247,12 +252,12 @@ export default function StatsScreen() {
         <Text
           style={[
             styles.netCardSub,
-            { color: isPositive ? "#52BE80" : "#E74C3C" },
+            { color: isPositive ? colors.income : colors.expense, opacity: 0.75 },
           ]}
         >
           аренда минус коммуналка
         </Text>
-      </View>
+      </LinearGradient>
 
       {/* Row of 3 */}
       <View style={styles.row3}>
@@ -262,8 +267,8 @@ export default function StatsScreen() {
           <Text style={styles.squareLabel}>Объекты</Text>
         </View>
         <View style={[styles.squareCard, styles.flex1]}>
-          <Ionicons name="checkmark-circle-outline" size={20} color="#27AE60" />
-          <Text style={[styles.squareValue, { color: "#27AE60" }]}>
+          <Ionicons name="checkmark-circle-outline" size={20} color={colors.income} />
+          <Text style={[styles.squareValue, { color: colors.income }]}>
             {stats.activeCount}
           </Text>
           <Text style={styles.squareLabel}>Арендовано</Text>
@@ -284,8 +289,8 @@ export default function StatsScreen() {
       {/* Row of 2 */}
       <View style={styles.row2}>
         <View style={[styles.squareCard, styles.flex1]}>
-          <Ionicons name="trending-up-outline" size={20} color="#27AE60" />
-          <Text style={[styles.squareValue, { color: "#27AE60" }]}>
+          <Ionicons name="trending-up-outline" size={20} color={colors.income} />
+          <Text style={[styles.squareValue, { color: colors.income }]}>
             {fmt(stats.totalMonthlyRent)}
           </Text>
           <Text style={styles.squareLabel}>{"Аренда\nсуммарная"}</Text>
@@ -330,7 +335,7 @@ export default function StatsScreen() {
               <View
                 style={[
                   styles.statusDot,
-                  { backgroundColor: isActive ? "#27AE60" : "#B0B7C3" },
+                  { backgroundColor: isActive ? colors.income : colors.mutedForeground },
                 ]}
               />
               <View style={styles.objectLeft}>
@@ -358,7 +363,7 @@ export default function StatsScreen() {
                     <Text
                       style={[
                         styles.objectNet,
-                        { color: item.net >= 0 ? "#27AE60" : colors.expense },
+                        { color: item.net >= 0 ? colors.income : colors.expense },
                       ]}
                     >
                       {item.net >= 0 ? "+" : ""}
@@ -456,7 +461,7 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     netCardLabel: {
       fontSize: 12,
       fontFamily: "Inter_500Medium",
-      color: "#666",
+      color: colors.mutedForeground,
       textTransform: "uppercase" as const,
       letterSpacing: 0.5,
       marginBottom: 6,

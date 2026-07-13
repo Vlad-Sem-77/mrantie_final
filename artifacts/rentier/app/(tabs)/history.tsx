@@ -34,13 +34,7 @@ const TYPE_INCOME: Record<PaymentType, boolean> = {
   other: true,
 };
 
-const TYPE_COLOR: Record<PaymentType, string> = {
-  rent: "#27AE60",
-  utilities: "#E53935",
-  deposit_received: "#C9A84C",
-  deposit_returned: "#E57C35",
-  other: "#7B8FA8",
-};
+// TYPE_COLOR is derived from theme inside PaymentOval — see getTypeColor()
 
 function fmt(n: number) {
   return n.toLocaleString("ru-RU") + " ₽";
@@ -65,6 +59,16 @@ function monthLabel(key: string): string {
   return key;
 }
 
+function getTypeColor(type: PaymentType, colors: ReturnType<typeof useColors>): string {
+  switch (type) {
+    case "rent": return colors.income;
+    case "utilities": return colors.expense;
+    case "deposit_received": return colors.primary;
+    case "deposit_returned": return "#E57C35";
+    default: return colors.mutedForeground;
+  }
+}
+
 function PaymentOval({
   payment,
   onDelete,
@@ -76,11 +80,11 @@ function PaymentOval({
 }) {
   const colors = useColors();
   const isIncome = TYPE_INCOME[payment.type];
-  const typeColor = TYPE_COLOR[payment.type];
+  const typeColor = getTypeColor(payment.type, colors);
   const styles = makeStyles(colors);
 
   return (
-    <View style={[styles.oval, { backgroundColor: isIncome ? "#E8F8EF" : "#FDE8EC" }]}>
+    <View style={[styles.oval, { backgroundColor: isIncome ? colors.income + "18" : colors.expense + "18" }]}>
       <View style={styles.ovalBody}>
         <Text style={styles.ovalObjectName} numberOfLines={1}>
           {payment.objectName}

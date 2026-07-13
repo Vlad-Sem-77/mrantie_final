@@ -31,7 +31,11 @@ function ObjectCard({ obj, index }: { obj: RentalObject; index: number }) {
   return (
     <Animated.View entering={FadeInDown.delay(index * 60).springify()}>
       <Pressable
-        style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
+        style={({ pressed }) => [
+          styles.card,
+          { borderLeftColor: isActive ? colors.primary : colors.border },
+          pressed && { opacity: 0.85 },
+        ]}
         onPress={() => router.push({ pathname: "/object-detail", params: { id: obj.id } })}
       >
         <View style={styles.cardTop}>
@@ -46,7 +50,7 @@ function ObjectCard({ obj, index }: { obj: RentalObject; index: number }) {
             ) : null}
           </View>
           <View style={[styles.statusBadge, isActive ? styles.statusActive : styles.statusVacant]}>
-            <View style={[styles.statusDot, { backgroundColor: isActive ? "#27AE60" : "#E91E63" }]} />
+            <View style={[styles.statusDot, { backgroundColor: isActive ? colors.income : colors.expense }]} />
             <Text style={[styles.statusText, isActive ? styles.statusActiveText : styles.statusVacantText]}>
               {isActive ? "Арендовано" : "Не арендовано"}
             </Text>
@@ -58,7 +62,7 @@ function ObjectCard({ obj, index }: { obj: RentalObject; index: number }) {
         <View style={styles.cardBottom}>
           <View style={styles.metaItem}>
             <Text style={styles.metaLabel}>Аренда</Text>
-            <Text style={[styles.metaValue, { color: "#27AE60" }]}>{fmt(obj.rent)}</Text>
+            <Text style={[styles.metaValue, { color: colors.income }]}>{fmt(obj.rent)}</Text>
           </View>
           <View style={styles.metaSep} />
           <View style={styles.metaItem}>
@@ -164,10 +168,11 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       borderRadius: 16,
       padding: 16,
       marginBottom: 12,
+      borderLeftWidth: 3,
       shadowColor: "#000",
       shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.06,
-      shadowRadius: 8,
+      shadowOpacity: 0.07,
+      shadowRadius: 10,
       elevation: 3,
     },
     cardTop: {
@@ -195,16 +200,16 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       borderRadius: 20,
       gap: 5,
     },
-    statusActive: { backgroundColor: "#E8F8EF" },
-    statusVacant: { backgroundColor: "#FDE8EC" },
+    statusActive: { backgroundColor: colors.income + "18" },
+    statusVacant: { backgroundColor: colors.expense + "18" },
     statusDot: {
       width: 7,
       height: 7,
       borderRadius: 4,
     },
     statusText: { fontSize: 12, fontFamily: "Inter_500Medium" },
-    statusActiveText: { color: "#27AE60" },
-    statusVacantText: { color: "#E91E63" },
+    statusActiveText: { color: colors.income },
+    statusVacantText: { color: colors.expense },
     divider: {
       height: 1,
       backgroundColor: colors.border,

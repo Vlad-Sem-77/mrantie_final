@@ -137,7 +137,7 @@ export default function ObjectDetailScreen() {
                 <Text style={styles.infoText}>{obj.tenant || "Арендатор не указан"}</Text>
               </View>
               <View style={styles.infoRow}>
-                <Ionicons name="ellipse" size={8} color={isActive ? colors.income : colors.mutedForeground} />
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: isActive ? colors.income : colors.mutedForeground }} />
                 <Text style={[styles.infoText, { color: isActive ? colors.income : colors.mutedForeground }]}>
                   {isActive ? "Арендовано" : "Не арендовано"}
                 </Text>
