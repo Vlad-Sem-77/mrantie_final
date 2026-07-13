@@ -1,0 +1,259 @@
+import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
+import React, { useState } from "react";
+import {
+  Alert,
+  FlatList,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import AddObjectModal from "@/components/AddObjectModal";
+import { RentalObject, useApp } from "@/context/AppContext";
+import { useColors } from "@/hooks/useColors";
+
+function fmt(n: number) {
+  return n.toLocaleString("ru-RU") + " ₽";
+}
+
+function ObjectCard({ obj, index }: { obj: RentalObject; index: number }) {
+  const colors = useColors();
+  const styles = makeStyles(colors);
+  const isActive = obj.status === "active";
+
+  return (
+    <Animated.View entering={FadeInDown.delay(index * 60).springify()}>
+      <Pressable
+        style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
+        onPress={() => router.push({ pathname: "/object-detail", params: { id: obj.id } })}
+      >
+        <View style={styles.cardTop}>
+          <View style={styles.cardLeft}>
+            <Text style={styles.cardName} numberOfLines={1}>
+              {obj.name}
+            </Text>
+            {obj.address ? (
+              <Text style={styles.cardAddress} numberOfLines={1}>
+                {obj.address}
+              </Text>
+            ) : null}
+          </View>
+          <View style={[styles.statusBadge, isActive ? styles.statusActive : styles.statusVacant]}>
+            <View style={[styles.statusDot, { backgroundColor: isActive ? "#27AE60" : "#E91E63" }]} />
+            <Text style={[styles.statusText, isActive ? styles.statusActiveText : styles.statusVacantText]}>
+              {isActive ? "Арендовано" : "Не арендовано"}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.divider} />
+
+        <View style={styles.cardBottom}>
+          <View style={styles.metaItem}>
+            <Text style={styles.metaLabel}>Аренда</Text>
+            <Text style={[styles.metaValue, { color: "#27AE60" }]}>{fmt(obj.rent)}</Text>
+          </View>
+          <View style={styles.metaSep} />
+          <View style={styles.metaItem}>
+            <Text style={styles.metaLabel}>Коммуналка</Text>
+            <Text style={[styles.metaValue, { color: colors.expense }]}>{fmt(obj.utilities)}</Text>
+          </View>
+          <View style={styles.metaSep} />
+          <View style={styles.metaItem}>
+            <Text style={styles.metaLabel}>Залог</Text>
+            <Text style={styles.metaValue}>{fmt(obj.deposit)}</Text>
+          </View>
+        </View>
+
+        {obj.tenant ? (
+          <View style={styles.tenantRow}>
+            <Ionicons name="person-outline" size={13} color={colors.mutedForeground} />
+            <Text style={styles.tenantText} numberOfLines={1}>
+              {obj.tenant}
+            </Text>
+          </View>
+        ) : null}
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+export default function ObjectsScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { objects } = useApp();
+  const [modalVisible, setModalVisible] = useState(false);
+  const styles = makeStyles(colors);
+
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
+
+  return (
+    <View style={styles.container}>
+      <View style={[styles.header, { paddingTop: topPad + 12 }]}>
+        <Text style={styles.screenTitle}>Объекты</Text>
+        <TouchableOpacity
+          style={styles.addBtn}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            setModalVisible(true);
+          }}
+        >
+          <Ionicons name="add" size={26} color={colors.primaryForeground} />
+        </TouchableOpacity>
+      </View>
+
+      <FlatList
+        data={objects}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item, index }) => <ObjectCard obj={item} index={index} />}
+        contentContainerStyle={[
+          styles.list,
+          { paddingBottom: Platform.OS === "web" ? 34 + 84 : insets.bottom + 84 },
+        ]}
+        showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Ionicons name="home-outline" size={64} color={colors.border} />
+            <Text style={styles.emptyTitle}>Нет объектов</Text>
+            <Text style={styles.emptyText}>
+              Нажмите + чтобы добавить первый объект аренды
+            </Text>
+          </View>
+        }
+      />
+
+      <AddObjectModal visible={modalVisible} onClose={() => setModalVisible(false)} />
+    </View>
+  );
+}
+
+function makeStyles(colors: ReturnType<typeof useColors>) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.background },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 20,
+      paddingBottom: 12,
+    },
+    screenTitle: {
+      fontSize: 28,
+      fontFamily: "Inter_700Bold",
+      color: colors.foreground,
+      letterSpacing: -0.5,
+    },
+    addBtn: {
+      backgroundColor: colors.primary,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    list: { paddingHorizontal: 16, paddingTop: 4 },
+    card: {
+      backgroundColor: colors.card,
+      borderRadius: 16,
+      padding: 16,
+      marginBottom: 12,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.06,
+      shadowRadius: 8,
+      elevation: 3,
+    },
+    cardTop: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      justifyContent: "space-between",
+    },
+    cardLeft: { flex: 1, marginRight: 10 },
+    cardName: {
+      fontSize: 16,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.foreground,
+    },
+    cardAddress: {
+      fontSize: 13,
+      color: colors.mutedForeground,
+      marginTop: 2,
+      fontFamily: "Inter_400Regular",
+    },
+    statusBadge: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 20,
+      gap: 5,
+    },
+    statusActive: { backgroundColor: "#E8F8EF" },
+    statusVacant: { backgroundColor: "#FDE8EC" },
+    statusDot: {
+      width: 7,
+      height: 7,
+      borderRadius: 4,
+    },
+    statusText: { fontSize: 12, fontFamily: "Inter_500Medium" },
+    statusActiveText: { color: "#27AE60" },
+    statusVacantText: { color: "#E91E63" },
+    divider: {
+      height: 1,
+      backgroundColor: colors.border,
+      marginVertical: 12,
+    },
+    cardBottom: { flexDirection: "row", alignItems: "center" },
+    metaItem: { flex: 1, alignItems: "center" },
+    metaSep: { width: 1, height: 30, backgroundColor: colors.border },
+    metaLabel: {
+      fontSize: 11,
+      color: colors.mutedForeground,
+      fontFamily: "Inter_400Regular",
+      marginBottom: 2,
+    },
+    metaValue: {
+      fontSize: 14,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.foreground,
+    },
+    tenantRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginTop: 10,
+      gap: 5,
+    },
+    tenantText: {
+      fontSize: 12,
+      color: colors.mutedForeground,
+      fontFamily: "Inter_400Regular",
+      flex: 1,
+    },
+    empty: {
+      alignItems: "center",
+      justifyContent: "center",
+      paddingTop: 80,
+      gap: 10,
+    },
+    emptyTitle: {
+      fontSize: 18,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.foreground,
+    },
+    emptyText: {
+      fontSize: 14,
+      color: colors.mutedForeground,
+      textAlign: "center",
+      paddingHorizontal: 40,
+      fontFamily: "Inter_400Regular",
+      lineHeight: 20,
+    },
+  });
+}

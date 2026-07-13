@@ -1,0 +1,623 @@
+import { Ionicons } from "@expo/vector-icons";
+import * as FileSystem from "expo-file-system/legacy";
+import * as Haptics from "expo-haptics";
+import * as Sharing from "expo-sharing";
+import React, { useMemo, useState } from "react";
+import {
+  Alert,
+  FlatList,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { useApp } from "@/context/AppContext";
+import { useColors } from "@/hooks/useColors";
+
+function fmt(n: number) {
+  return n.toLocaleString("ru-RU") + " ₽";
+}
+
+function ExportMenu({
+  visible,
+  onClose,
+  onReport,
+  onBackup,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onReport: () => void;
+  onBackup: () => void;
+}) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const styles = makeStyles(colors);
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      <Pressable style={styles.menuOverlay} onPress={onClose}>
+        <View
+          style={[
+            styles.menuSheet,
+            { paddingBottom: Platform.OS === "web" ? 24 : insets.bottom + 12 },
+          ]}
+        >
+          <View style={styles.menuHandle} />
+          <Text style={styles.menuTitle}>Выгрузка данных</Text>
+
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => { onClose(); setTimeout(onReport, 250); }}
+          >
+            <View style={[styles.menuIcon, { backgroundColor: "#16213E18" }]}>
+              <Ionicons name="document-text-outline" size={20} color="#16213E" />
+            </View>
+            <View style={styles.menuItemText}>
+              <Text style={styles.menuItemTitle}>Сохранить отчёт</Text>
+              <Text style={styles.menuItemSub}>читаемый текст для человека (.txt)</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => { onClose(); setTimeout(onBackup, 250); }}
+          >
+            <View style={[styles.menuIcon, { backgroundColor: colors.primary + "20" }]}>
+              <Ionicons name="cloud-upload-outline" size={20} color={colors.primary} />
+            </View>
+            <View style={styles.menuItemText}>
+              <Text style={[styles.menuItemTitle, { color: colors.primary }]}>
+                Сохранить для переноса
+              </Text>
+              <Text style={styles.menuItemSub}>
+                резервная копия для другого устройства (.txt)
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground} />
+          </TouchableOpacity>
+        </View>
+      </Pressable>
+    </Modal>
+  );
+}
+
+export default function StatsScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { objects, payments, exportData } = useApp();
+  const styles = makeStyles(colors);
+  const [menuVisible, setMenuVisible] = useState(false);
+
+  const stats = useMemo(() => {
+    const activeObjects = objects.filter((o) => o.status === "active");
+
+    // Rent: only active (rented) objects generate income
+    const totalMonthlyRent = activeObjects.reduce((s, o) => s + o.rent, 0);
+    // Utilities: ALL objects pay utilities (vacant too)
+    const totalMonthlyUtilities = objects.reduce((s, o) => s + o.utilities, 0);
+    const depositOwed = activeObjects.reduce((s, o) => s + o.deposit, 0);
+
+    // Net = active rent minus ALL utilities (can go negative if vacants are expensive)
+    const netIncome = totalMonthlyRent - totalMonthlyUtilities;
+
+    // Per-object: active → rent - utilities; vacant → 0 - utilities (negative)
+    const byObject = objects
+      .map((obj) => {
+        const isActive = obj.status === "active";
+        return {
+          id: obj.id,
+          name: obj.name,
+          address: obj.address,
+          status: obj.status,
+          net: isActive ? obj.rent - obj.utilities : -obj.utilities,
+          rent: obj.rent,
+          utilities: obj.utilities,
+          countsInTotal: isActive,
+        };
+      })
+      .sort((a, b) => {
+        if (a.countsInTotal !== b.countsInTotal) return a.countsInTotal ? -1 : 1;
+        return b.net - a.net;
+      });
+
+    // Payment-based totals for reference (used in report)
+    let paidRent = 0;
+    let paidUtilities = 0;
+    for (const p of payments) {
+      if (p.type === "rent") paidRent += p.amount;
+      if (p.type === "utilities") paidUtilities += p.amount;
+    }
+
+    return {
+      netIncome,
+      totalObjects: objects.length,
+      activeCount: activeObjects.length,
+      totalMonthlyRent,
+      totalMonthlyUtilities,
+      depositOwed,
+      byObject,
+      paidRent,
+      paidUtilities,
+    };
+  }, [objects, payments]);
+
+  const saveFile = async (content: string, filename: string, dialogTitle: string) => {
+    if (Platform.OS === "web") {
+      try {
+        const blob = new Blob([content], { type: "text/plain" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      } catch {
+        Alert.alert("Ошибка", "Не удалось сохранить файл");
+      }
+      return;
+    }
+    try {
+      const path = (FileSystem.documentDirectory ?? "") + filename;
+      await FileSystem.writeAsStringAsync(path, content, {
+        encoding: FileSystem.EncodingType.UTF8,
+      });
+      const canShare = await Sharing.isAvailableAsync();
+      if (canShare) {
+        await Sharing.shareAsync(path, { mimeType: "text/plain", dialogTitle });
+      } else {
+        Alert.alert("Готово", "Файл сохранён");
+      }
+    } catch {
+      Alert.alert("Ошибка", "Не удалось сохранить файл");
+    }
+  };
+
+  const handleExportReport = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const now = new Date();
+    const lines = [
+      "==============================",
+      "    МУСЬЕ РАНТЬЕ — ОТЧЁТ",
+      `    ${now.toLocaleDateString("ru-RU")} ${now.toLocaleTimeString("ru-RU")}`,
+      "==============================",
+      "",
+      `Чистый доход (аренда - коммуналка): ${fmt(stats.netIncome)}`,
+      `Всего объектов:        ${stats.totalObjects}`,
+      `Активных (арендовано): ${stats.activeCount}`,
+      `Аренда суммарная/мес:  ${fmt(stats.totalMonthlyRent)}`,
+      `Коммуналка/мес:        ${fmt(stats.totalMonthlyUtilities)}`,
+      `Залог к возврату:      ${fmt(stats.depositOwed)}`,
+      "",
+      `Фактически получено аренды:     ${fmt(stats.paidRent)}`,
+      `Фактически оплачено коммунальных: ${fmt(stats.paidUtilities)}`,
+      "",
+      "------------------------------",
+      "СТАТИСТИКА ПО ОБЪЕКТАМ:",
+      "------------------------------",
+      ...stats.byObject.flatMap((obj) => [
+        `${obj.status === "active" ? "● " : "○ "}${obj.name}`,
+        ...(obj.address ? [`  Адрес: ${obj.address}`] : []),
+        `  Чистый доход: ${fmt(obj.net)}`,
+        `  Аренда: ${fmt(obj.rent)} / Коммуналка: ${fmt(obj.utilities)}`,
+      ]),
+      "",
+      "==============================",
+    ];
+    saveFile(lines.join("\n"), "rentier_report.txt", "Сохранить отчёт");
+  };
+
+  const handleExportMachine = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    saveFile(exportData(), "rentier_backup.txt", "Сохранить резервную копию");
+  };
+
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const isPositive = stats.netIncome >= 0;
+
+  const ListHeader = (
+    <>
+      {/* Big net income card */}
+      <View
+        style={[
+          styles.netCard,
+          { backgroundColor: isPositive ? "#E8F8EF" : "#FDE8EC" },
+        ]}
+      >
+        <Text style={styles.netCardLabel}>Чистый доход</Text>
+        <Text
+          style={[
+            styles.netCardValue,
+            { color: isPositive ? "#1A7A40" : "#C0392B" },
+          ]}
+        >
+          {isPositive ? "+" : ""}
+          {fmt(stats.netIncome)}
+        </Text>
+        <Text
+          style={[
+            styles.netCardSub,
+            { color: isPositive ? "#52BE80" : "#E74C3C" },
+          ]}
+        >
+          аренда минус коммуналка
+        </Text>
+      </View>
+
+      {/* Row of 3 */}
+      <View style={styles.row3}>
+        <View style={[styles.squareCard, styles.flex1]}>
+          <Ionicons name="home-outline" size={20} color={colors.primary} />
+          <Text style={styles.squareValue}>{stats.totalObjects}</Text>
+          <Text style={styles.squareLabel}>Объекты</Text>
+        </View>
+        <View style={[styles.squareCard, styles.flex1]}>
+          <Ionicons name="checkmark-circle-outline" size={20} color="#27AE60" />
+          <Text style={[styles.squareValue, { color: "#27AE60" }]}>
+            {stats.activeCount}
+          </Text>
+          <Text style={styles.squareLabel}>Арендовано</Text>
+        </View>
+        <View style={[styles.squareCard, styles.flex1]}>
+          <Ionicons name="shield-outline" size={20} color={colors.primary} />
+          <Text
+            style={styles.squareValue}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {fmt(stats.depositOwed)}
+          </Text>
+          <Text style={styles.squareLabel}>{"Залог\nк возврату"}</Text>
+        </View>
+      </View>
+
+      {/* Row of 2 */}
+      <View style={styles.row2}>
+        <View style={[styles.squareCard, styles.flex1]}>
+          <Ionicons name="trending-up-outline" size={20} color="#27AE60" />
+          <Text style={[styles.squareValue, { color: "#27AE60" }]}>
+            {fmt(stats.totalMonthlyRent)}
+          </Text>
+          <Text style={styles.squareLabel}>{"Аренда\nсуммарная"}</Text>
+        </View>
+        <View style={[styles.squareCard, styles.flex1]}>
+          <Ionicons name="flash-outline" size={20} color={colors.expense} />
+          <Text style={[styles.squareValue, { color: colors.expense }]}>
+            {fmt(stats.totalMonthlyUtilities)}
+          </Text>
+          <Text style={styles.squareLabel}>{"Коммуналка\nсуммарная"}</Text>
+        </View>
+      </View>
+
+      <Text style={styles.sectionTitle}>Статистика по объектам</Text>
+    </>
+  );
+
+  return (
+    <View style={styles.container}>
+      <View style={[styles.header, { paddingTop: topPad + 12 }]}>
+        <Text style={styles.screenTitle}>Статистика</Text>
+        <TouchableOpacity
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            setMenuVisible(true);
+          }}
+          style={styles.exportBtn}
+        >
+          <Ionicons name="share-outline" size={16} color={colors.primary} />
+          <Text style={styles.exportBtnText}>Выгрузка</Text>
+        </TouchableOpacity>
+      </View>
+
+      <FlatList
+        data={stats.byObject}
+        keyExtractor={(item) => item.id}
+        ListHeaderComponent={ListHeader}
+        renderItem={({ item }) => {
+          const isActive = item.status === "active";
+          return (
+            <View style={[styles.objectRow, !isActive && styles.objectRowVacant]}>
+              <View
+                style={[
+                  styles.statusDot,
+                  { backgroundColor: isActive ? "#27AE60" : "#B0B7C3" },
+                ]}
+              />
+              <View style={styles.objectLeft}>
+                <Text
+                  style={[
+                    styles.objectName,
+                    !isActive && { color: colors.mutedForeground },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {item.name}
+                </Text>
+                {item.address ? (
+                  <Text style={styles.objectAddress} numberOfLines={1}>
+                    {item.address}
+                  </Text>
+                ) : null}
+                {!isActive && (
+                  <Text style={styles.vacantLabel}>не арендовано — только коммуналка</Text>
+                )}
+              </View>
+              <View style={styles.objectRight}>
+                {isActive ? (
+                  <>
+                    <Text
+                      style={[
+                        styles.objectNet,
+                        { color: item.net >= 0 ? "#27AE60" : colors.expense },
+                      ]}
+                    >
+                      {item.net >= 0 ? "+" : ""}
+                      {fmt(item.net)}
+                    </Text>
+                    <Text style={styles.objectSub}>
+                      {fmt(item.rent)} / {fmt(item.utilities)}
+                    </Text>
+                  </>
+                ) : (
+                  <>
+                    <Text style={[styles.objectNetVacant, { color: colors.expense }]}>
+                      −{fmt(item.utilities)}
+                    </Text>
+                    <Text style={styles.objectSubVacant}>
+                      коммуналка
+                    </Text>
+                  </>
+                )}
+              </View>
+            </View>
+          );
+        }}
+        contentContainerStyle={[
+          styles.list,
+          {
+            paddingBottom:
+              Platform.OS === "web" ? 34 + 84 : insets.bottom + 84,
+          },
+        ]}
+        showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          <View style={styles.emptyObjects}>
+            <Text style={styles.emptyObjectsText}>
+              Добавьте объекты, чтобы увидеть статистику
+            </Text>
+          </View>
+        }
+      />
+
+      <ExportMenu
+        visible={menuVisible}
+        onClose={() => setMenuVisible(false)}
+        onReport={handleExportReport}
+        onBackup={handleExportMachine}
+      />
+    </View>
+  );
+}
+
+function makeStyles(colors: ReturnType<typeof useColors>) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.background },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 20,
+      paddingBottom: 12,
+    },
+    screenTitle: {
+      fontSize: 28,
+      fontFamily: "Inter_700Bold",
+      color: colors.foreground,
+      letterSpacing: -0.5,
+    },
+    exportBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      borderRadius: 10,
+      borderWidth: 1.5,
+      borderColor: colors.primary + "60",
+      backgroundColor: colors.primary + "10",
+    },
+    exportBtnText: {
+      fontSize: 13,
+      color: colors.primary,
+      fontFamily: "Inter_600SemiBold",
+    },
+    list: { paddingHorizontal: 16, paddingTop: 0 },
+    netCard: {
+      borderRadius: 18,
+      padding: 20,
+      alignItems: "center",
+      marginBottom: 12,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 3 },
+      shadowOpacity: 0.07,
+      shadowRadius: 10,
+      elevation: 3,
+    },
+    netCardLabel: {
+      fontSize: 12,
+      fontFamily: "Inter_500Medium",
+      color: "#666",
+      textTransform: "uppercase" as const,
+      letterSpacing: 0.5,
+      marginBottom: 6,
+    },
+    netCardValue: {
+      fontSize: 34,
+      fontFamily: "Inter_700Bold",
+      letterSpacing: -1,
+    },
+    netCardSub: {
+      fontSize: 12,
+      fontFamily: "Inter_400Regular",
+      marginTop: 4,
+    },
+    row3: { flexDirection: "row", gap: 8, marginBottom: 8 },
+    row2: { flexDirection: "row", gap: 8, marginBottom: 16 },
+    flex1: { flex: 1 },
+    squareCard: {
+      backgroundColor: colors.card,
+      borderRadius: 14,
+      padding: 12,
+      alignItems: "center",
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.05,
+      shadowRadius: 6,
+      elevation: 2,
+      gap: 4,
+    },
+    squareValue: {
+      fontSize: 16,
+      fontFamily: "Inter_700Bold",
+      color: colors.foreground,
+    },
+    squareLabel: {
+      fontSize: 10,
+      color: colors.mutedForeground,
+      fontFamily: "Inter_400Regular",
+      textAlign: "center",
+    },
+    sectionTitle: {
+      fontSize: 17,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.foreground,
+      marginBottom: 10,
+    },
+    statusDot: {
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+      marginRight: 10,
+      flexShrink: 0,
+    },
+    objectRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: colors.card,
+      borderRadius: 12,
+      padding: 14,
+      marginBottom: 8,
+    },
+    objectLeft: { flex: 1, marginRight: 10 },
+    objectName: {
+      fontSize: 14,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.foreground,
+    },
+    objectAddress: {
+      fontSize: 11,
+      color: colors.mutedForeground,
+      fontFamily: "Inter_400Regular",
+      marginTop: 2,
+    },
+    objectRight: { alignItems: "flex-end" },
+    objectNet: { fontSize: 16, fontFamily: "Inter_700Bold" },
+    objectSub: {
+      fontSize: 11,
+      color: colors.mutedForeground,
+      fontFamily: "Inter_400Regular",
+      marginTop: 2,
+    },
+    objectRowVacant: { opacity: 0.6 },
+    vacantLabel: {
+      fontSize: 10,
+      color: colors.mutedForeground,
+      fontFamily: "Inter_400Regular",
+      fontStyle: "italic" as const,
+      marginTop: 2,
+    },
+    objectNetVacant: {
+      fontSize: 16,
+      fontFamily: "Inter_700Bold",
+      color: colors.mutedForeground,
+    },
+    objectSubVacant: {
+      fontSize: 11,
+      color: colors.mutedForeground,
+      fontFamily: "Inter_400Regular",
+      marginTop: 2,
+      textDecorationLine: "line-through" as const,
+    },
+    emptyObjects: { alignItems: "center", paddingTop: 10 },
+    emptyObjectsText: {
+      fontSize: 13,
+      color: colors.mutedForeground,
+      fontFamily: "Inter_400Regular",
+      textAlign: "center",
+    },
+    menuOverlay: {
+      flex: 1,
+      backgroundColor: "rgba(0,0,0,0.45)",
+      justifyContent: "flex-end",
+    },
+    menuSheet: {
+      backgroundColor: colors.card,
+      borderTopLeftRadius: 20,
+      borderTopRightRadius: 20,
+      paddingHorizontal: 16,
+      paddingTop: 12,
+    },
+    menuHandle: {
+      width: 40,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: colors.border,
+      alignSelf: "center",
+      marginBottom: 14,
+    },
+    menuTitle: {
+      fontSize: 16,
+      fontFamily: "Inter_700Bold",
+      color: colors.foreground,
+      marginBottom: 14,
+      paddingHorizontal: 4,
+    },
+    menuItem: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 14,
+      gap: 12,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+    menuIcon: {
+      width: 40,
+      height: 40,
+      borderRadius: 12,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    menuItemText: { flex: 1 },
+    menuItemTitle: {
+      fontSize: 14,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.foreground,
+    },
+    menuItemSub: {
+      fontSize: 12,
+      color: colors.mutedForeground,
+      fontFamily: "Inter_400Regular",
+      marginTop: 1,
+    },
+  });
+}

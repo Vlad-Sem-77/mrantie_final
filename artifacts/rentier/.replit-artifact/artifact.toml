@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/"
+title = "Мусье Рантье"
+version = "1.0.0"
+id = "artifacts/rentier"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/" ]
+localPort = 25047
+
+[services.development]
+run = "pnpm --filter @workspace/rentier run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/rentier", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/rentier", "run", "serve" ]
+
+[services.env]
+PORT = "25047"
+BASE_PATH = "/"
