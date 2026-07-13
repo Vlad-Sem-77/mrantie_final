@@ -385,7 +385,7 @@ export default function StatsScreen() {
                       −{fmt(item.totalExpenses)}
                     </Text>
                     <Text style={styles.objectSubVacant}>
-                      коммуналка
+                      расходы
                     </Text>
                   </>
                 )}
