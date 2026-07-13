@@ -49,6 +49,11 @@ function ClassicTabLayout() {
           elevation: 0,
           ...(isWeb ? { height: 84 } : {}),
         },
+        tabBarLabelStyle: {
+          fontFamily: "Inter_500Medium",
+          fontSize: 11,
+          marginBottom: 2,
+        },
         tabBarBackground: () =>
           isIOS ? (
             <BlurView
@@ -67,11 +72,11 @@ function ClassicTabLayout() {
         name="index"
         options={{
           title: "Объекты",
-          tabBarIcon: ({ color }) =>
+          tabBarIcon: ({ color, focused }) =>
             isIOS ? (
-              <SymbolView name="house" tintColor={color} size={24} />
+              <SymbolView name={focused ? "house.fill" : "house"} tintColor={color} size={24} />
             ) : (
-              <Ionicons name="home-outline" size={22} color={color} />
+              <Ionicons name={focused ? "home" : "home-outline"} size={22} color={color} />
             ),
         }}
       />
@@ -79,11 +84,11 @@ function ClassicTabLayout() {
         name="history"
         options={{
           title: "История",
-          tabBarIcon: ({ color }) =>
+          tabBarIcon: ({ color, focused }) =>
             isIOS ? (
-              <SymbolView name="clock" tintColor={color} size={24} />
+              <SymbolView name={focused ? "clock.fill" : "clock"} tintColor={color} size={24} />
             ) : (
-              <Ionicons name="time-outline" size={22} color={color} />
+              <Ionicons name={focused ? "time" : "time-outline"} size={22} color={color} />
             ),
         }}
       />
@@ -91,11 +96,11 @@ function ClassicTabLayout() {
         name="stats"
         options={{
           title: "Статистика",
-          tabBarIcon: ({ color }) =>
+          tabBarIcon: ({ color, focused }) =>
             isIOS ? (
-              <SymbolView name="chart.bar" tintColor={color} size={24} />
+              <SymbolView name={focused ? "chart.bar.fill" : "chart.bar"} tintColor={color} size={24} />
             ) : (
-              <Ionicons name="bar-chart-outline" size={22} color={color} />
+              <Ionicons name={focused ? "bar-chart" : "bar-chart-outline"} size={22} color={color} />
             ),
         }}
       />

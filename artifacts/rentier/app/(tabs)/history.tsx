@@ -377,13 +377,25 @@ export default function HistoryScreen() {
         data={filtered}
         keyExtractor={(item) => item.id}
         extraData={payments.length}
-        renderItem={({ item }) => (
-          <PaymentOval
-            payment={item}
-            onDelete={() => deletePayment(item.id)}
-            onTogglePaid={() => togglePaymentPaid(item.id)}
-          />
-        )}
+        renderItem={({ item, index }) => {
+          const currentMonth = getMonthKey(item.date);
+          const prevMonth = index > 0 ? getMonthKey(filtered[index - 1].date) : null;
+          const showHeader = index === 0 || currentMonth !== prevMonth;
+          return (
+            <>
+              {showHeader && currentMonth ? (
+                <View style={styles.monthHeader}>
+                  <Text style={styles.monthHeaderText}>{monthLabel(currentMonth)}</Text>
+                </View>
+              ) : null}
+              <PaymentOval
+                payment={item}
+                onDelete={() => deletePayment(item.id)}
+                onTogglePaid={() => togglePaymentPaid(item.id)}
+              />
+            </>
+          );
+        }}
         contentContainerStyle={[
           styles.list,
           {
@@ -496,6 +508,18 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       marginBottom: 6,
     },
     chipRow: { flexDirection: "row" },
+    monthHeader: {
+      paddingTop: 14,
+      paddingBottom: 6,
+      paddingHorizontal: 4,
+    },
+    monthHeaderText: {
+      fontSize: 13,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.mutedForeground,
+      textTransform: "uppercase" as const,
+      letterSpacing: 0.8,
+    },
     chip: {
       paddingHorizontal: 12,
       paddingVertical: 5,

@@ -33,8 +33,12 @@ function ObjectCard({ obj, index }: { obj: RentalObject; index: number }) {
       <Pressable
         style={({ pressed }) => [
           styles.card,
-          { borderLeftColor: isActive ? colors.primary : colors.border },
-          pressed && { opacity: 0.85 },
+          {
+            borderLeftColor: isActive ? colors.primary : colors.border,
+            shadowColor: isActive ? colors.primary : "#000",
+            shadowOpacity: isActive ? 0.15 : 0.09,
+          },
+          pressed && { opacity: 0.82, transform: [{ scale: 0.99 }] },
         ]}
         onPress={() => router.push({ pathname: "/object-detail", params: { id: obj.id } })}
       >
@@ -165,15 +169,15 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     list: { paddingHorizontal: 16, paddingTop: 4 },
     card: {
       backgroundColor: colors.card,
-      borderRadius: 16,
+      borderRadius: 18,
       padding: 16,
       marginBottom: 12,
-      borderLeftWidth: 3,
+      borderLeftWidth: 4,
       shadowColor: "#000",
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.07,
-      shadowRadius: 10,
-      elevation: 3,
+      shadowOffset: { width: 0, height: 3 },
+      shadowOpacity: 0.09,
+      shadowRadius: 12,
+      elevation: 4,
     },
     cardTop: {
       flexDirection: "row",

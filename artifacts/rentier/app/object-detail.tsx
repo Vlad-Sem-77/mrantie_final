@@ -180,23 +180,29 @@ export default function ObjectDetailScreen() {
 
             <Text style={styles.sectionTitle}>Добавить платёж</Text>
             <View style={styles.paymentBtns}>
-              <TouchableOpacity style={[styles.payBtn, styles.payBtnRent]} onPress={() => openPayment("rent")}>
-                <Ionicons name="home" size={16} color={colors.income} />
-                <Text style={[styles.payBtnText, { color: colors.income }]}>Аренда</Text>
-                <Text style={styles.payBtnAmount}>{fmt(obj.rent)}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={[styles.payBtn, styles.payBtnUtils]} onPress={() => openPayment("utilities")}>
-                <Ionicons name="flash" size={16} color={colors.expense} />
-                <Text style={[styles.payBtnText, { color: colors.expense }]}>Коммуналка</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={[styles.payBtn, styles.payBtnDeposit]} onPress={() => openPayment("deposit_received")}>
-                <Ionicons name="shield-checkmark" size={16} color={colors.primary} />
-                <Text style={[styles.payBtnText, { color: colors.primary }]}>Залог</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={[styles.payBtn, styles.payBtnOther]} onPress={() => openPayment("other")}>
-                <Ionicons name="add-circle-outline" size={16} color={colors.mutedForeground} />
-                <Text style={[styles.payBtnText, { color: colors.mutedForeground }]}>Прочее</Text>
-              </TouchableOpacity>
+              <View style={styles.paymentBtnsRow}>
+                <TouchableOpacity style={[styles.payBtn, styles.payBtnRent]} onPress={() => openPayment("rent")}>
+                  <Ionicons name="home" size={20} color={colors.income} />
+                  <Text style={[styles.payBtnText, { color: colors.income }]}>Аренда</Text>
+                  <Text style={styles.payBtnAmount}>{fmt(obj.rent)}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.payBtn, styles.payBtnUtils]} onPress={() => openPayment("utilities")}>
+                  <Ionicons name="flash" size={20} color={colors.expense} />
+                  <Text style={[styles.payBtnText, { color: colors.expense }]}>Коммуналка</Text>
+                  <Text style={[styles.payBtnAmount, { color: colors.expense }]}>{fmt(obj.utilities)}</Text>
+                </TouchableOpacity>
+              </View>
+              <View style={styles.paymentBtnsRow}>
+                <TouchableOpacity style={[styles.payBtn, styles.payBtnDeposit]} onPress={() => openPayment("deposit_received")}>
+                  <Ionicons name="shield-checkmark" size={20} color={colors.primary} />
+                  <Text style={[styles.payBtnText, { color: colors.primary }]}>Залог</Text>
+                  <Text style={[styles.payBtnAmount, { color: colors.primary }]}>{fmt(obj.deposit)}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.payBtn, styles.payBtnOther]} onPress={() => openPayment("other")}>
+                  <Ionicons name="add-circle-outline" size={20} color={colors.mutedForeground} />
+                  <Text style={[styles.payBtnText, { color: colors.mutedForeground }]}>Прочее</Text>
+                </TouchableOpacity>
+              </View>
             </View>
 
             <Text style={styles.sectionTitle}>История платежей</Text>
@@ -358,16 +364,20 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       marginBottom: 10,
     },
     paymentBtns: {
-      flexDirection: "row",
       gap: 8,
       marginBottom: 16,
     },
+    paymentBtnsRow: {
+      flexDirection: "row",
+      gap: 8,
+    },
     payBtn: {
       flex: 1,
-      borderRadius: 12,
-      padding: 10,
+      borderRadius: 14,
+      paddingVertical: 14,
+      paddingHorizontal: 12,
       alignItems: "center",
-      gap: 4,
+      gap: 5,
       borderWidth: 1.5,
     },
     payBtnRent: {
