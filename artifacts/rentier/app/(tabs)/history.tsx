@@ -213,7 +213,7 @@ export default function HistoryScreen() {
           }}
         >
           <Ionicons
-            name={filterOpen ? "close" : "options-outline"}
+            name={filterOpen ? "close" : "funnel-outline"}
             size={20}
             color={activeFilters ? colors.primary : colors.mutedForeground}
           />
@@ -334,42 +334,44 @@ export default function HistoryScreen() {
         </Animated.View>
       )}
 
-      {/* Stats row */}
-      <View style={styles.statsRow}>
-        <View style={styles.statItem}>
-          <Text style={styles.statNum}>{totals.count}</Text>
-          <Text style={styles.statLbl}>платежей</Text>
+      {/* Stats grid — 2×2 как на экране Статистика */}
+      <View style={styles.summaryGrid}>
+        <View style={styles.summaryRow}>
+          <View style={[styles.summaryCard, { marginRight: 4 }]}>
+            <Text style={styles.summaryNum}>{totals.count}</Text>
+            <Text style={styles.summaryLbl}>платежей</Text>
+          </View>
+          <View style={[styles.summaryCard, { marginLeft: 4 }]}>
+            <Text style={[styles.summaryNum, { color: colors.income }]}>
+              +{fmt(totals.income)}
+            </Text>
+            <Text style={styles.summaryLbl}>доходы</Text>
+          </View>
         </View>
-        <View style={styles.statSep} />
-        <View style={styles.statItem}>
-          <Text style={[styles.statNum, { color: colors.income }]}>
-            +{fmt(totals.income)}
-          </Text>
-          <Text style={styles.statLbl}>доходы</Text>
-        </View>
-        <View style={styles.statSep} />
-        <View style={styles.statItem}>
-          <Text style={[styles.statNum, { color: colors.expense }]}>
-            −{fmt(totals.expense)}
-          </Text>
-          <Text style={styles.statLbl}>расходы</Text>
-        </View>
-        <View style={styles.statSep} />
-        <View style={styles.statItem}>
-          <Text
-            style={[
-              styles.statNum,
-              {
-                color:
-                  totals.income - totals.expense >= 0
-                    ? colors.income
-                    : colors.expense,
-              },
-            ]}
-          >
-            {fmt(totals.income - totals.expense)}
-          </Text>
-          <Text style={styles.statLbl}>итого</Text>
+        <View style={styles.summaryRow}>
+          <View style={[styles.summaryCard, { marginRight: 4 }]}>
+            <Text style={[styles.summaryNum, { color: colors.expense }]}>
+              −{fmt(totals.expense)}
+            </Text>
+            <Text style={styles.summaryLbl}>расходы</Text>
+          </View>
+          <View style={[styles.summaryCard, { marginLeft: 4 }]}>
+            <Text
+              style={[
+                styles.summaryNum,
+                {
+                  color:
+                    totals.income - totals.expense >= 0
+                      ? colors.income
+                      : colors.expense,
+                },
+              ]}
+            >
+              {totals.income - totals.expense >= 0 ? "+" : ""}
+              {fmt(totals.income - totals.expense)}
+            </Text>
+            <Text style={styles.summaryLbl}>итого</Text>
+          </View>
         </View>
       </View>
 
@@ -542,32 +544,37 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       color: colors.primary,
       fontFamily: "Inter_600SemiBold",
     },
-    statsRow: {
-      flexDirection: "row",
-      alignItems: "center",
+    summaryGrid: {
       marginHorizontal: 16,
       marginBottom: 10,
+      gap: 8,
+    },
+    summaryRow: {
+      flexDirection: "row",
+    },
+    summaryCard: {
+      flex: 1,
       backgroundColor: colors.card,
       borderRadius: 12,
-      paddingVertical: 10,
+      paddingVertical: 12,
+      paddingHorizontal: 10,
+      alignItems: "center",
       shadowColor: "#000",
       shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.04,
+      shadowOpacity: 0.05,
       shadowRadius: 4,
       elevation: 2,
     },
-    statItem: { flex: 1, alignItems: "center" },
-    statSep: { width: 1, height: 28, backgroundColor: colors.border },
-    statNum: {
-      fontSize: 12,
+    summaryNum: {
+      fontSize: 14,
       fontFamily: "Inter_700Bold",
       color: colors.foreground,
     },
-    statLbl: {
+    summaryLbl: {
       fontSize: 10,
       color: colors.mutedForeground,
       fontFamily: "Inter_400Regular",
-      marginTop: 1,
+      marginTop: 2,
     },
     list: { paddingHorizontal: 16, paddingTop: 2 },
     oval: {

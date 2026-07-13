@@ -60,8 +60,8 @@ function ExportMenu({
             style={styles.menuItem}
             onPress={() => { onClose(); setTimeout(onReport, 250); }}
           >
-            <View style={[styles.menuIcon, { backgroundColor: "#16213E18" }]}>
-              <Ionicons name="document-text-outline" size={20} color="#16213E" />
+            <View style={[styles.menuIcon, { backgroundColor: colors.foreground + "12" }]}>
+              <Ionicons name="document-text-outline" size={20} color={colors.foreground} />
             </View>
             <View style={styles.menuItemText}>
               <Text style={styles.menuItemTitle}>Сохранить отчёт</Text>
@@ -82,7 +82,7 @@ function ExportMenu({
                 Сохранить для переноса
               </Text>
               <Text style={styles.menuItemSub}>
-                резервная копия для другого устройства (.txt)
+                резервная копия для переноса данных (.json)
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground} />
@@ -103,27 +103,31 @@ export default function StatsScreen() {
   const stats = useMemo(() => {
     const activeObjects = objects.filter((o) => o.status === "active");
 
-    // Rent: only active (rented) objects generate income
     const totalMonthlyRent = activeObjects.reduce((s, o) => s + o.rent, 0);
-    // Utilities: ALL objects pay utilities (vacant too)
-    const totalMonthlyUtilities = objects.reduce((s, o) => s + o.utilities, 0);
+    const totalOtherIncome = activeObjects.reduce((s, o) => s + (o.otherIncome ?? 0), 0);
+    // Расходы: все объекты (в т.ч. пустующие)
+    const totalMonthlyExpenses = objects.reduce(
+      (s, o) => s + (o.expenses ?? []).reduce((es, e) => es + e.amount, 0),
+      0
+    );
     const depositOwed = activeObjects.reduce((s, o) => s + o.deposit, 0);
 
-    // Net = active rent minus ALL utilities (can go negative if vacants are expensive)
-    const netIncome = totalMonthlyRent - totalMonthlyUtilities;
+    const netIncome = totalMonthlyRent + totalOtherIncome - totalMonthlyExpenses;
 
-    // Per-object: active → rent - utilities; vacant → 0 - utilities (negative)
     const byObject = objects
       .map((obj) => {
         const isActive = obj.status === "active";
+        const totalExpenses = (obj.expenses ?? []).reduce((s, e) => s + e.amount, 0);
+        const income = isActive ? obj.rent + (obj.otherIncome ?? 0) : 0;
         return {
           id: obj.id,
           name: obj.name,
           address: obj.address,
           status: obj.status,
-          net: isActive ? obj.rent - obj.utilities : -obj.utilities,
+          net: income - totalExpenses,
           rent: obj.rent,
-          utilities: obj.utilities,
+          otherIncome: obj.otherIncome ?? 0,
+          totalExpenses,
           countsInTotal: isActive,
         };
       })
@@ -132,12 +136,12 @@ export default function StatsScreen() {
         return b.net - a.net;
       });
 
-    // Payment-based totals for reference (used in report)
+    // Фактически оплачено (из истории платежей)
     let paidRent = 0;
-    let paidUtilities = 0;
+    let paidExpenses = 0;
     for (const p of payments) {
-      if (p.type === "rent") paidRent += p.amount;
-      if (p.type === "utilities") paidUtilities += p.amount;
+      if (p.type === "rent" || p.type === "other") paidRent += p.amount;
+      if (p.type === "utilities") paidExpenses += p.amount;
     }
 
     return {
@@ -145,11 +149,12 @@ export default function StatsScreen() {
       totalObjects: objects.length,
       activeCount: activeObjects.length,
       totalMonthlyRent,
-      totalMonthlyUtilities,
+      totalOtherIncome,
+      totalMonthlyExpenses,
       depositOwed,
       byObject,
       paidRent,
-      paidUtilities,
+      paidExpenses,
     };
   }, [objects, payments]);
 
@@ -193,15 +198,16 @@ export default function StatsScreen() {
       `    ${now.toLocaleDateString("ru-RU")} ${now.toLocaleTimeString("ru-RU")}`,
       "==============================",
       "",
-      `Чистый доход (аренда - коммуналка): ${fmt(stats.netIncome)}`,
-      `Всего объектов:        ${stats.totalObjects}`,
-      `Активных (арендовано): ${stats.activeCount}`,
-      `Аренда суммарная/мес:  ${fmt(stats.totalMonthlyRent)}`,
-      `Коммуналка/мес:        ${fmt(stats.totalMonthlyUtilities)}`,
-      `Залог к возврату:      ${fmt(stats.depositOwed)}`,
+      `Чистый доход (поступления - расходы): ${fmt(stats.netIncome)}`,
+      `Всего объектов:          ${stats.totalObjects}`,
+      `Активных (арендовано):   ${stats.activeCount}`,
+      `Аренда суммарная/мес:    ${fmt(stats.totalMonthlyRent)}`,
+      `Др. поступления/мес:     ${fmt(stats.totalOtherIncome)}`,
+      `Расходы суммарные/мес:   ${fmt(stats.totalMonthlyExpenses)}`,
+      `Залог к возврату:        ${fmt(stats.depositOwed)}`,
       "",
-      `Фактически получено аренды:     ${fmt(stats.paidRent)}`,
-      `Фактически оплачено коммунальных: ${fmt(stats.paidUtilities)}`,
+      `Фактически получено (аренда+прочее): ${fmt(stats.paidRent)}`,
+      `Фактически оплачено расходов:         ${fmt(stats.paidExpenses)}`,
       "",
       "------------------------------",
       "СТАТИСТИКА ПО ОБЪЕКТАМ:",
@@ -210,7 +216,7 @@ export default function StatsScreen() {
         `${obj.status === "active" ? "● " : "○ "}${obj.name}`,
         ...(obj.address ? [`  Адрес: ${obj.address}`] : []),
         `  Чистый доход: ${fmt(obj.net)}`,
-        `  Аренда: ${fmt(obj.rent)} / Коммуналка: ${fmt(obj.utilities)}`,
+        `  Поступления: ${fmt(obj.rent + obj.otherIncome)} / Расходы: ${fmt(obj.totalExpenses)}`,
       ]),
       "",
       "==============================",
@@ -220,7 +226,7 @@ export default function StatsScreen() {
 
   const handleExportMachine = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    saveFile(exportData(), "rentier_backup.txt", "Сохранить резервную копию");
+    saveFile(exportData(), "rentier_backup.json", "Сохранить резервную копию");
   };
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -255,7 +261,7 @@ export default function StatsScreen() {
             { color: isPositive ? colors.income : colors.expense, opacity: 0.75 },
           ]}
         >
-          аренда минус коммуналка
+          поступления минус расходы
         </Text>
       </LinearGradient>
 
@@ -298,9 +304,9 @@ export default function StatsScreen() {
         <View style={[styles.squareCard, styles.flex1]}>
           <Ionicons name="flash-outline" size={20} color={colors.expense} />
           <Text style={[styles.squareValue, { color: colors.expense }]}>
-            {fmt(stats.totalMonthlyUtilities)}
+            {fmt(stats.totalMonthlyExpenses)}
           </Text>
-          <Text style={styles.squareLabel}>{"Коммуналка\nсуммарная"}</Text>
+          <Text style={styles.squareLabel}>{"Расходы\nсуммарные"}</Text>
         </View>
       </View>
 
@@ -354,7 +360,7 @@ export default function StatsScreen() {
                   </Text>
                 ) : null}
                 {!isActive && (
-                  <Text style={styles.vacantLabel}>не арендовано — только коммуналка</Text>
+                  <Text style={styles.vacantLabel}>не арендовано — только расходы</Text>
                 )}
               </View>
               <View style={styles.objectRight}>
@@ -370,13 +376,13 @@ export default function StatsScreen() {
                       {fmt(item.net)}
                     </Text>
                     <Text style={styles.objectSub}>
-                      {fmt(item.rent)} / {fmt(item.utilities)}
+                      {fmt(item.rent + item.otherIncome)} / {fmt(item.totalExpenses)}
                     </Text>
                   </>
                 ) : (
                   <>
                     <Text style={[styles.objectNetVacant, { color: colors.expense }]}>
-                      −{fmt(item.utilities)}
+                      −{fmt(item.totalExpenses)}
                     </Text>
                     <Text style={styles.objectSubVacant}>
                       коммуналка

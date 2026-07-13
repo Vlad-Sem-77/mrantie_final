@@ -13,7 +13,14 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { ObjectStatus, RentalObject, useApp } from "@/context/AppContext";
+import {
+  ExpenseCategory,
+  EXPENSE_LABELS,
+  ObjectExpense,
+  ObjectStatus,
+  RentalObject,
+  useApp,
+} from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
 
 interface Props {
@@ -22,17 +29,25 @@ interface Props {
   editObject?: RentalObject | null;
 }
 
+const ALL_CATEGORIES: ExpenseCategory[] = ["utilities", "tax", "capital_repair", "other"];
+
+interface ExpenseRow {
+  category: ExpenseCategory;
+  amount: string;
+}
+
 export default function AddObjectModal({ visible, onClose, editObject }: Props) {
   const colors = useColors();
   const { addObject, updateObject } = useApp();
 
-  const [name, setName] = useState(editObject?.name ?? "");
-  const [address, setAddress] = useState(editObject?.address ?? "");
-  const [tenant, setTenant] = useState(editObject?.tenant ?? "");
-  const [rent, setRent] = useState(editObject?.rent?.toString() ?? "");
-  const [utilities, setUtilities] = useState(editObject?.utilities?.toString() ?? "");
-  const [deposit, setDeposit] = useState(editObject?.deposit?.toString() ?? "");
-  const [status, setStatus] = useState<ObjectStatus>(editObject?.status ?? "active");
+  const [name, setName] = useState("");
+  const [address, setAddress] = useState("");
+  const [tenant, setTenant] = useState("");
+  const [rent, setRent] = useState("");
+  const [otherIncome, setOtherIncome] = useState("");
+  const [expenses, setExpenses] = useState<ExpenseRow[]>([]);
+  const [deposit, setDeposit] = useState("");
+  const [status, setStatus] = useState<ObjectStatus>("active");
 
   React.useEffect(() => {
     if (editObject) {
@@ -40,7 +55,13 @@ export default function AddObjectModal({ visible, onClose, editObject }: Props) 
       setAddress(editObject.address);
       setTenant(editObject.tenant);
       setRent(editObject.rent.toString());
-      setUtilities(editObject.utilities.toString());
+      setOtherIncome(editObject.otherIncome > 0 ? editObject.otherIncome.toString() : "");
+      setExpenses(
+        (editObject.expenses ?? []).map((e) => ({
+          category: e.category,
+          amount: e.amount.toString(),
+        }))
+      );
       setDeposit(editObject.deposit.toString());
       setStatus(editObject.status);
     } else {
@@ -48,47 +69,66 @@ export default function AddObjectModal({ visible, onClose, editObject }: Props) 
       setAddress("");
       setTenant("");
       setRent("");
-      setUtilities("");
+      setOtherIncome("");
+      setExpenses([]);
       setDeposit("");
       setStatus("active");
     }
   }, [editObject, visible]);
+
+  const addExpenseRow = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setExpenses((prev) => [...prev, { category: "utilities", amount: "" }]);
+  };
+
+  const removeExpenseRow = (idx: number) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setExpenses((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const updateExpenseCategory = (idx: number, category: ExpenseCategory) => {
+    setExpenses((prev) =>
+      prev.map((e, i) => (i === idx ? { ...e, category } : e))
+    );
+  };
+
+  const updateExpenseAmount = (idx: number, amount: string) => {
+    setExpenses((prev) =>
+      prev.map((e, i) => (i === idx ? { ...e, amount } : e))
+    );
+  };
 
   const handleSave = () => {
     if (!name.trim()) {
       Alert.alert("Ошибка", "Введите наименование объекта");
       return;
     }
-    const rentNum = parseFloat(rent) || 0;
-    const utilitiesNum = parseFloat(utilities) || 0;
-    const depositNum = parseFloat(deposit) || 0;
+    const parsedExpenses: ObjectExpense[] = expenses
+      .map((e) => ({ category: e.category, amount: parseFloat(e.amount) || 0 }))
+      .filter((e) => e.amount > 0);
+
+    const data = {
+      name: name.trim(),
+      address: address.trim(),
+      tenant: tenant.trim(),
+      rent: parseFloat(rent) || 0,
+      otherIncome: parseFloat(otherIncome) || 0,
+      expenses: parsedExpenses,
+      deposit: parseFloat(deposit) || 0,
+      status,
+    };
 
     if (editObject) {
-      updateObject(editObject.id, {
-        name: name.trim(),
-        address: address.trim(),
-        tenant: tenant.trim(),
-        rent: rentNum,
-        utilities: utilitiesNum,
-        deposit: depositNum,
-        status,
-      });
+      updateObject(editObject.id, data);
     } else {
-      addObject({
-        name: name.trim(),
-        address: address.trim(),
-        tenant: tenant.trim(),
-        rent: rentNum,
-        utilities: utilitiesNum,
-        deposit: depositNum,
-        status,
-      });
+      addObject(data);
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     onClose();
   };
 
   const styles = makeStyles(colors);
+  const isEdit = !!editObject;
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
@@ -97,13 +137,14 @@ export default function AddObjectModal({ visible, onClose, editObject }: Props) 
           <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
             <Ionicons name="close" size={24} color={colors.mutedForeground} />
           </TouchableOpacity>
-          <Text style={styles.title}>{editObject ? "Редактировать" : "Новый объект"}</Text>
+          <Text style={styles.title}>{isEdit ? "Редактировать" : "Новый объект"}</Text>
           <TouchableOpacity onPress={handleSave} style={styles.saveBtn}>
-            <Text style={styles.saveBtnText}>Сохранить</Text>
+            <Text style={styles.saveBtnText}>{isEdit ? "Сохранить" : "Добавить"}</Text>
           </TouchableOpacity>
         </View>
 
         <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          {/* Наименование */}
           <View style={styles.section}>
             <Text style={styles.label}>Наименование *</Text>
             <TextInput
@@ -115,6 +156,7 @@ export default function AddObjectModal({ visible, onClose, editObject }: Props) 
             />
           </View>
 
+          {/* Адрес */}
           <View style={styles.section}>
             <Text style={styles.label}>Адрес</Text>
             <TextInput
@@ -126,6 +168,7 @@ export default function AddObjectModal({ visible, onClose, editObject }: Props) 
             />
           </View>
 
+          {/* Арендатор */}
           <View style={styles.section}>
             <Text style={styles.label}>Арендатор (ФИО или компания)</Text>
             <TextInput
@@ -137,6 +180,7 @@ export default function AddObjectModal({ visible, onClose, editObject }: Props) 
             />
           </View>
 
+          {/* Аренда + Др. поступления */}
           <View style={styles.row}>
             <View style={[styles.section, styles.flex]}>
               <Text style={styles.label}>Аренда, ₽</Text>
@@ -151,11 +195,11 @@ export default function AddObjectModal({ visible, onClose, editObject }: Props) 
             </View>
             <View style={styles.spacer} />
             <View style={[styles.section, styles.flex]}>
-              <Text style={styles.label}>Коммуналка, ₽</Text>
+              <Text style={styles.label}>Др. поступления, ₽</Text>
               <TextInput
                 style={styles.input}
-                value={utilities}
-                onChangeText={setUtilities}
+                value={otherIncome}
+                onChangeText={setOtherIncome}
                 placeholder="0"
                 placeholderTextColor={colors.mutedForeground}
                 keyboardType="numeric"
@@ -163,6 +207,67 @@ export default function AddObjectModal({ visible, onClose, editObject }: Props) 
             </View>
           </View>
 
+          {/* Расходы */}
+          <View style={styles.section}>
+            <View style={styles.expensesHeader}>
+              <Text style={styles.label}>Расходы, ₽</Text>
+              <TouchableOpacity onPress={addExpenseRow} style={styles.addExpenseBtn}>
+                <Ionicons name="add" size={15} color={colors.primary} />
+                <Text style={styles.addExpenseBtnText}>Добавить</Text>
+              </TouchableOpacity>
+            </View>
+
+            {expenses.length === 0 && (
+              <Text style={styles.expensesEmpty}>Расходы не добавлены</Text>
+            )}
+
+            {expenses.map((exp, idx) => (
+              <View key={idx} style={styles.expenseCard}>
+                {/* Тип расхода */}
+                <View style={styles.categoryRow}>
+                  {ALL_CATEGORIES.map((cat) => (
+                    <Pressable
+                      key={cat}
+                      style={[
+                        styles.catBtn,
+                        exp.category === cat && styles.catBtnActive,
+                      ]}
+                      onPress={() => updateExpenseCategory(idx, cat)}
+                    >
+                      <Text
+                        style={[
+                          styles.catBtnText,
+                          exp.category === cat && styles.catBtnTextActive,
+                        ]}
+                      >
+                        {EXPENSE_LABELS[cat]}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+                {/* Сумма + удалить */}
+                <View style={styles.expenseAmountRow}>
+                  <TextInput
+                    style={[styles.input, styles.expenseAmountInput]}
+                    value={exp.amount}
+                    onChangeText={(v) => updateExpenseAmount(idx, v)}
+                    placeholder="Сумма, ₽"
+                    placeholderTextColor={colors.mutedForeground}
+                    keyboardType="numeric"
+                  />
+                  <TouchableOpacity
+                    onPress={() => removeExpenseRow(idx)}
+                    style={styles.expenseDeleteBtn}
+                    hitSlop={8}
+                  >
+                    <Ionicons name="trash-outline" size={18} color={colors.expense} />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ))}
+          </View>
+
+          {/* Залог */}
           <View style={styles.section}>
             <Text style={styles.label}>Залог, ₽</Text>
             <TextInput
@@ -175,6 +280,7 @@ export default function AddObjectModal({ visible, onClose, editObject }: Props) 
             />
           </View>
 
+          {/* Статус */}
           <View style={styles.section}>
             <Text style={styles.label}>Статус</Text>
             <View style={styles.statusRow}>
@@ -190,7 +296,7 @@ export default function AddObjectModal({ visible, onClose, editObject }: Props) 
                 style={[styles.statusBtn, status === "vacant" && styles.statusBtnVacant]}
                 onPress={() => setStatus("vacant")}
               >
-                <Text style={[styles.statusBtnText, status === "vacant" && styles.statusBtnTextActive]}>
+                <Text style={[styles.statusBtnText, status === "vacant" && styles.statusBtnTextVacant]}>
                   Не арендовано
                 </Text>
               </Pressable>
@@ -220,9 +326,7 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       borderBottomWidth: 1,
       borderBottomColor: colors.border,
     },
-    closeBtn: {
-      padding: 4,
-    },
+    closeBtn: { padding: 4 },
     title: {
       fontSize: 17,
       fontWeight: "600" as const,
@@ -241,23 +345,11 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       fontSize: 14,
       fontFamily: "Inter_600SemiBold",
     },
-    scroll: {
-      flex: 1,
-      paddingHorizontal: 16,
-    },
-    section: {
-      marginTop: 20,
-    },
-    row: {
-      flexDirection: "row",
-      marginTop: 0,
-    },
-    flex: {
-      flex: 1,
-    },
-    spacer: {
-      width: 12,
-    },
+    scroll: { flex: 1, paddingHorizontal: 16 },
+    section: { marginTop: 20 },
+    row: { flexDirection: "row", marginTop: 0 },
+    flex: { flex: 1 },
+    spacer: { width: 12 },
     label: {
       fontSize: 13,
       color: colors.mutedForeground,
@@ -277,6 +369,84 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       color: colors.foreground,
       fontFamily: "Inter_400Regular",
     },
+    // --- Расходы ---
+    expensesHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 2,
+    },
+    addExpenseBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 8,
+      borderWidth: 1.5,
+      borderColor: colors.primary + "60",
+      backgroundColor: colors.primary + "10",
+    },
+    addExpenseBtnText: {
+      fontSize: 12,
+      color: colors.primary,
+      fontFamily: "Inter_600SemiBold",
+    },
+    expensesEmpty: {
+      fontSize: 13,
+      color: colors.mutedForeground,
+      fontFamily: "Inter_400Regular",
+      fontStyle: "italic" as const,
+      paddingVertical: 8,
+    },
+    expenseCard: {
+      backgroundColor: colors.card,
+      borderRadius: 12,
+      padding: 12,
+      marginTop: 10,
+      borderWidth: 1,
+      borderColor: colors.border,
+      gap: 10,
+    },
+    categoryRow: {
+      flexDirection: "row",
+      flexWrap: "wrap" as const,
+      gap: 6,
+    },
+    catBtn: {
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 8,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+    },
+    catBtnActive: {
+      borderColor: colors.expense,
+      backgroundColor: colors.expense + "18",
+    },
+    catBtnText: {
+      fontSize: 12,
+      color: colors.mutedForeground,
+      fontFamily: "Inter_500Medium",
+    },
+    catBtnTextActive: {
+      color: colors.expense,
+      fontFamily: "Inter_600SemiBold",
+    },
+    expenseAmountRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    expenseAmountInput: {
+      flex: 1,
+      paddingVertical: 10,
+    },
+    expenseDeleteBtn: {
+      padding: 6,
+    },
+    // --- Статус ---
     statusRow: {
       flexDirection: "row",
       gap: 10,
@@ -294,8 +464,8 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       backgroundColor: colors.income + "18",
     },
     statusBtnVacant: {
-      borderColor: "#E91E6360",
-      backgroundColor: "#FDE8EC",
+      borderColor: colors.expense + "60",
+      backgroundColor: colors.expense + "12",
     },
     statusBtnText: {
       fontSize: 14,
@@ -303,7 +473,11 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       fontFamily: "Inter_500Medium",
     },
     statusBtnTextActive: {
-      color: colors.foreground,
+      color: colors.income,
+      fontFamily: "Inter_600SemiBold",
+    },
+    statusBtnTextVacant: {
+      color: colors.expense,
       fontFamily: "Inter_600SemiBold",
     },
   });

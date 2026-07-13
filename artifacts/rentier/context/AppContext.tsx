@@ -3,13 +3,28 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 
 export type ObjectStatus = "active" | "vacant";
 
+export type ExpenseCategory = "utilities" | "tax" | "capital_repair" | "other";
+
+export const EXPENSE_LABELS: Record<ExpenseCategory, string> = {
+  utilities: "Коммуналка",
+  tax: "Налог",
+  capital_repair: "Кап. ремонт",
+  other: "Иное",
+};
+
+export interface ObjectExpense {
+  category: ExpenseCategory;
+  amount: number;
+}
+
 export interface RentalObject {
   id: string;
   name: string;
   address: string;
   tenant: string;
   rent: number;
-  utilities: number;
+  otherIncome: number;       // Др. поступления
+  expenses: ObjectExpense[]; // Расходы (коммуналка, налог, кап.ремонт, иное)
   deposit: number;
   status: ObjectStatus;
   createdAt: string;
@@ -49,12 +64,23 @@ function genId(): string {
   return Date.now().toString() + Math.random().toString(36).substr(2, 9);
 }
 
+function migrateObject(o: any): RentalObject {
+  const { utilities, ...rest } = o;
+  return {
+    ...rest,
+    otherIncome: rest.otherIncome ?? 0,
+    expenses: rest.expenses ??
+      (utilities != null && utilities > 0
+        ? [{ category: "utilities" as ExpenseCategory, amount: utilities }]
+        : []),
+  };
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [objects, setObjects] = useState<RentalObject[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loaded, setLoaded] = useState(false);
 
-  // Refs to always have fresh values for persist calls
   const objectsRef = useRef<RentalObject[]>([]);
   const paymentsRef = useRef<Payment[]>([]);
 
@@ -67,8 +93,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         try {
           const data = JSON.parse(raw);
           if (data.objects) {
-            setObjects(data.objects);
-            objectsRef.current = data.objects;
+            const migrated = data.objects.map(migrateObject);
+            setObjects(migrated);
+            objectsRef.current = migrated;
           }
           if (data.payments) {
             const pmts = data.payments.map((p: Payment) => ({
@@ -180,11 +207,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       try {
         const data = JSON.parse(json);
         if (!data.objects || !data.payments) return false;
-        setObjects(data.objects);
+        const migrated = data.objects.map(migrateObject);
+        setObjects(migrated);
         setPayments(data.payments);
-        objectsRef.current = data.objects;
+        objectsRef.current = migrated;
         paymentsRef.current = data.payments;
-        persist(data.objects, data.payments);
+        persist(migrated, data.payments);
         return true;
       } catch {
         return false;
@@ -192,6 +220,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     [persist]
   );
+
+  if (!loaded) return null;
 
   return (
     <AppContext.Provider

@@ -70,8 +70,10 @@ function ObjectCard({ obj, index }: { obj: RentalObject; index: number }) {
           </View>
           <View style={styles.metaSep} />
           <View style={styles.metaItem}>
-            <Text style={styles.metaLabel}>Коммуналка</Text>
-            <Text style={[styles.metaValue, { color: colors.expense }]}>{fmt(obj.utilities)}</Text>
+            <Text style={styles.metaLabel}>Расходы</Text>
+            <Text style={[styles.metaValue, { color: colors.expense }]}>
+              {fmt((obj.expenses ?? []).reduce((s, e) => s + e.amount, 0))}
+            </Text>
           </View>
           <View style={styles.metaSep} />
           <View style={styles.metaItem}>

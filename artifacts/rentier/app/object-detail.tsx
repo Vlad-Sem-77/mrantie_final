@@ -149,9 +149,17 @@ export default function ObjectDetailScreen() {
                 <Text style={styles.metricLabel}>Аренда</Text>
                 <Text style={[styles.metricValue, { color: colors.income }]}>{fmt(obj.rent)}</Text>
               </View>
+              {obj.otherIncome > 0 && (
+                <View style={styles.metricCard}>
+                  <Text style={styles.metricLabel}>Др. доходы</Text>
+                  <Text style={[styles.metricValue, { color: colors.income }]}>{fmt(obj.otherIncome)}</Text>
+                </View>
+              )}
               <View style={styles.metricCard}>
-                <Text style={styles.metricLabel}>Коммуналка</Text>
-                <Text style={[styles.metricValue, { color: colors.expense }]}>{fmt(obj.utilities)}</Text>
+                <Text style={styles.metricLabel}>Расходы</Text>
+                <Text style={[styles.metricValue, { color: colors.expense }]}>
+                  {fmt((obj.expenses ?? []).reduce((s, e) => s + e.amount, 0))}
+                </Text>
               </View>
               <View style={styles.metricCard}>
                 <Text style={styles.metricLabel}>Залог</Text>
@@ -188,8 +196,10 @@ export default function ObjectDetailScreen() {
                 </TouchableOpacity>
                 <TouchableOpacity style={[styles.payBtn, styles.payBtnUtils]} onPress={() => openPayment("utilities")}>
                   <Ionicons name="flash" size={20} color={colors.expense} />
-                  <Text style={[styles.payBtnText, { color: colors.expense }]}>Коммуналка</Text>
-                  <Text style={[styles.payBtnAmount, { color: colors.expense }]}>{fmt(obj.utilities)}</Text>
+                  <Text style={[styles.payBtnText, { color: colors.expense }]}>Расход</Text>
+                  <Text style={[styles.payBtnAmount, { color: colors.expense }]}>
+                    {fmt((obj.expenses ?? []).reduce((s, e) => s + e.amount, 0))}
+                  </Text>
                 </TouchableOpacity>
               </View>
               <View style={styles.paymentBtnsRow}>
