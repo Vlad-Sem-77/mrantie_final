@@ -334,40 +334,36 @@ export default function HistoryScreen() {
         </Animated.View>
       )}
 
-      {/* Stats grid — итого сверху, доходы/расходы снизу */}
-      <View style={styles.summaryGrid}>
-        <View style={styles.summaryRow}>
-          <View style={[styles.summaryCard, { marginRight: 0 }]}>
-            <Text
-              style={[
-                styles.summaryNum,
-                {
-                  color:
-                    totals.income - totals.expense >= 0
-                      ? colors.income
-                      : colors.expense,
-                },
-              ]}
-            >
-              {totals.income - totals.expense >= 0 ? "+" : ""}
-              {fmt(totals.income - totals.expense)}
-            </Text>
-            <Text style={styles.summaryLbl}>итого</Text>
-          </View>
+      {/* Compact stats row — доходы / расходы / итого */}
+      <View style={styles.summaryRowCompact}>
+        <View style={[styles.summaryCardCompact, { marginRight: 4 }]}>
+          <Text style={[styles.summaryNumCompact, { color: colors.income }]}>
+            +{fmt(totals.income)}
+          </Text>
+          <Text style={styles.summaryLblCompact}>доходы</Text>
         </View>
-        <View style={styles.summaryRow}>
-          <View style={[styles.summaryCard, { marginRight: 4 }]}>
-            <Text style={[styles.summaryNum, { color: colors.income }]}>
-              +{fmt(totals.income)}
-            </Text>
-            <Text style={styles.summaryLbl}>доходы</Text>
-          </View>
-          <View style={[styles.summaryCard, { marginLeft: 4 }]}>
-            <Text style={[styles.summaryNum, { color: colors.expense }]}>
-              −{fmt(totals.expense)}
-            </Text>
-            <Text style={styles.summaryLbl}>расходы</Text>
-          </View>
+        <View style={[styles.summaryCardCompact, { marginHorizontal: 4 }]}>
+          <Text style={[styles.summaryNumCompact, { color: colors.expense }]}>
+            −{fmt(totals.expense)}
+          </Text>
+          <Text style={styles.summaryLblCompact}>расходы</Text>
+        </View>
+        <View style={[styles.summaryCardCompact, { marginLeft: 4 }]}>
+          <Text
+            style={[
+              styles.summaryNumCompact,
+              {
+                color:
+                  totals.income - totals.expense >= 0
+                    ? colors.income
+                    : colors.expense,
+              },
+            ]}
+          >
+            {totals.income - totals.expense >= 0 ? "+" : ""}
+            {fmt(totals.income - totals.expense)}
+          </Text>
+          <Text style={styles.summaryLblCompact}>итого</Text>
         </View>
       </View>
 
@@ -540,37 +536,34 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       color: colors.primary,
       fontFamily: "Inter_600SemiBold",
     },
-    summaryGrid: {
+    summaryRowCompact: {
+      flexDirection: "row",
       marginHorizontal: 16,
       marginBottom: 10,
-      gap: 8,
     },
-    summaryRow: {
-      flexDirection: "row",
-    },
-    summaryCard: {
+    summaryCardCompact: {
       flex: 1,
       backgroundColor: colors.card,
-      borderRadius: 12,
-      paddingVertical: 12,
-      paddingHorizontal: 10,
+      borderRadius: 10,
+      paddingVertical: 8,
+      paddingHorizontal: 6,
       alignItems: "center",
       shadowColor: "#000",
       shadowOffset: { width: 0, height: 1 },
       shadowOpacity: 0.05,
-      shadowRadius: 4,
+      shadowRadius: 3,
       elevation: 2,
     },
-    summaryNum: {
-      fontSize: 14,
+    summaryNumCompact: {
+      fontSize: 12,
       fontFamily: "Inter_700Bold",
       color: colors.foreground,
     },
-    summaryLbl: {
-      fontSize: 10,
+    summaryLblCompact: {
+      fontSize: 9,
       color: colors.mutedForeground,
       fontFamily: "Inter_400Regular",
-      marginTop: 2,
+      marginTop: 1,
     },
     list: { paddingHorizontal: 16, paddingTop: 2 },
     oval: {
