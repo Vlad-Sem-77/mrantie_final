@@ -48,3 +48,9 @@ id = "_3hDnXh38oAoK70FoFPDi"
 uri = "file://screenshots/rentier_stats_updated.jpg"
 type = "image"
 title = "Статистика — Объекты, Доходы, Расходы, Залог"
+
+[[outputs]]
+id = "ZNLL91Y3Mak34c0go8Rj5"
+uri = "file://screenshots/rentier_stats_2x2.jpg"
+type = "image"
+title = "Статистика — 2×2 сетка: Объекты / Залог, Доходы / Расходы"

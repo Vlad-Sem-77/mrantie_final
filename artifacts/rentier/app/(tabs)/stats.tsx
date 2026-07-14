@@ -278,16 +278,30 @@ export default function StatsScreen() {
         </Text>
       </LinearGradient>
 
-      {/* Row of 3 */}
-      <View style={styles.row3}>
-        <View style={[styles.squareCard, styles.flex1]}>
+      {/* Row of 2: Объекты (узко) + Залог (широко) */}
+      <View style={styles.row2}>
+        <View style={[styles.squareCard, styles.narrow]}>
           <Ionicons name="home-outline" size={20} color={colors.primary} />
-          <Text style={styles.squareValue}>{stats.totalObjects}</Text>
+          <View style={styles.inlineValue}>
+            <Text style={styles.squareValue}>{stats.totalObjects}</Text>
+            <Text style={styles.squareValue}>/</Text>
+            <Text style={[styles.squareValue, { color: colors.income }]}>
+              {stats.activeCount}
+            </Text>
+          </View>
           <Text style={styles.squareLabel}>Объекты</Text>
-          <Text style={styles.squareSubLabel}>
-            в аренде {stats.activeCount}
-          </Text>
         </View>
+        <View style={[styles.squareCard, styles.wide]}>
+          <Ionicons name="shield-outline" size={20} color={colors.primary} />
+          <Text style={[styles.squareValue, { color: stats.depositNet >= 0 ? colors.income : colors.expense }]}>
+            {fmt(stats.depositNet)}
+          </Text>
+          <Text style={styles.squareLabel}>Залог</Text>
+        </View>
+      </View>
+
+      {/* Row of 2: Доходы + Расходы одинаковой ширины */}
+      <View style={styles.row2}>
         <View style={[styles.squareCard, styles.flex1]}>
           <Ionicons name="trending-up-outline" size={20} color={colors.income} />
           <Text style={[styles.squareValue, { color: colors.income }]}>
@@ -301,17 +315,6 @@ export default function StatsScreen() {
             {fmt(stats.totalExpense)}
           </Text>
           <Text style={styles.squareLabel}>Расходы</Text>
-        </View>
-      </View>
-
-      {/* Row of 2 */}
-      <View style={styles.row2}>
-        <View style={[styles.squareCard, styles.flex1]}>
-          <Ionicons name="shield-outline" size={20} color={colors.primary} />
-          <Text style={[styles.squareValue, { color: stats.depositNet >= 0 ? colors.income : colors.expense }]}>
-            {fmt(stats.depositNet)}
-          </Text>
-          <Text style={styles.squareLabel}>Залог</Text>
         </View>
       </View>
 
@@ -474,9 +477,10 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       fontFamily: "Inter_400Regular",
       marginTop: 6,
     },
-    row3: { flexDirection: "row", gap: 8, marginBottom: 8 },
-    row2: { flexDirection: "row", gap: 8, marginBottom: 16 },
+    row2: { flexDirection: "row", gap: 8, marginBottom: 8 },
     flex1: { flex: 1 },
+    narrow: { flex: 1 },
+    wide: { flex: 2 },
     squareCard: {
       backgroundColor: colors.card,
       borderRadius: 16,
@@ -489,6 +493,11 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       elevation: 2,
       gap: 5,
     },
+    inlineValue: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 2,
+    },
     squareValue: {
       fontSize: 17,
       fontFamily: "Inter_700Bold",
@@ -499,14 +508,6 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       color: colors.mutedForeground,
       fontFamily: "Inter_500Medium",
       textAlign: "center",
-    },
-    squareSubLabel: {
-      fontSize: 9,
-      color: colors.mutedForeground,
-      fontFamily: "Inter_400Regular",
-      marginTop: 1,
-      opacity: 0.75,
-      textAlign: "center" as const,
     },
     sectionTitle: {
       fontSize: 17,
