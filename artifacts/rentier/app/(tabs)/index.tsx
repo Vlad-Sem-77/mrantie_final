@@ -86,13 +86,27 @@ function hasExpensePaymentThisMonth(obj: RentalObject, payments: Payment[]) {
 }
 
 function ObjectCard({ obj, index }: { obj: RentalObject; index: number }) {
-  const { payments } = useApp();
+  const { payments, deleteObject } = useApp();
   const colors = useColors();
   const styles = makeStyles(colors);
   const isActive = obj.status === "active";
   const isOverdue = useOverdue(obj);
   const rentPaid = hasRentPaymentThisMonth(obj, payments);
   const expensePaid = hasExpensePaymentThisMonth(obj, payments);
+
+  const handleDelete = () => {
+    Alert.alert("Удалить объект", `Удалить "${obj.name}" и все его платежи?`, [
+      { text: "Отмена", style: "cancel" },
+      {
+        text: "Удалить",
+        style: "destructive",
+        onPress: () => {
+          deleteObject(obj.id);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        },
+      },
+    ]);
+  };
 
   return (
     <Animated.View entering={FadeInDown.delay(index * 60).springify()}>
@@ -132,6 +146,14 @@ function ObjectCard({ obj, index }: { obj: RentalObject; index: number }) {
                 {isActive ? "Арендовано" : "Не арендовано"}
               </Text>
             </View>
+            <TouchableOpacity
+              onPress={handleDelete}
+              style={styles.deleteBtn}
+              hitSlop={8}
+              activeOpacity={0.6}
+            >
+              <Ionicons name="trash-outline" size={18} color={colors.expense} />
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -277,6 +299,10 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     cardTopRight: {
       alignItems: "flex-end",
       gap: 5,
+    },
+    deleteBtn: {
+      padding: 4,
+      marginTop: 2,
     },
     overdueBadge: {
       flexDirection: "row",

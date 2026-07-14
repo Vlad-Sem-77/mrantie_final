@@ -24,3 +24,9 @@ id = "wbj5l40Cip8JSo8uv-g0c"
 uri = "file://screenshots/rentier_final_check.jpg"
 type = "image"
 title = "Мусье Рантье — главный экран после исправлений"
+
+[[outputs]]
+id = "OgSq1MqjYGnAR_OBIOMjp"
+uri = "file://screenshots/rentier_delete_btn.jpg"
+type = "image"
+title = "Мусье Рантье — карточка объекта с кнопкой удаления"
