@@ -72,3 +72,15 @@ id = "NfPw4SexhDT1y5TIiGr2H"
 uri = "file://screenshots/rentier_stats_import.jpg"
 type = "image"
 title = "Экран Статистика — кнопка Выгрузка и новый пункт Загрузить JSON-отчёт"
+
+[[outputs]]
+id = "tQm5lEvKpAIIxk0EgKZev"
+uri = "file://screenshots/rentier_history_delete.jpg"
+type = "image"
+title = "История — крестик теперь открывает подтверждение удаления"
+
+[[outputs]]
+id = "-dTQJ3a4PLe050BBOyAsd"
+uri = "file://screenshots/rentier_object_delete.jpg"
+type = "image"
+title = "Карточка объекта — корзина в строке платежа теперь с подтверждением"

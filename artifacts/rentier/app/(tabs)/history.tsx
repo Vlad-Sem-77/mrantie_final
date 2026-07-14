@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useMemo, useState } from "react";
 import {
-  Alert,
   FlatList,
   Platform,
   Pressable,
@@ -152,22 +151,20 @@ export default function HistoryScreen() {
   const { payments, objects, deletePayment, togglePaymentPaid } = useApp();
 
   const handleDeletePayment = (id: string) => {
-    Alert.alert("Удалить платёж", "Удалить этот платёж безвозвратно?", [
-      { text: "Отмена", style: "cancel" },
-      {
-        text: "Удалить",
-        style: "destructive",
-        onPress: () => {
-          deletePayment(id);
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        },
-      },
-    ]);
+    setPaymentToDelete(id);
+  };
+  const confirmDeletePayment = () => {
+    if (paymentToDelete) {
+      deletePayment(paymentToDelete);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    }
+    setPaymentToDelete(null);
   };
   const [filterOpen, setFilterOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [filterObject, setFilterObject] = useState<string>("all");
   const [filterMonth, setFilterMonth] = useState<string>("all");
+  const [paymentToDelete, setPaymentToDelete] = useState<string | null>(null);
   const styles = makeStyles(colors);
 
   const allMonths = useMemo(() => {
@@ -240,6 +237,32 @@ export default function HistoryScreen() {
           {activeFilters && !filterOpen && <View style={styles.filterDot} />}
         </TouchableOpacity>
       </View>
+
+      {/* Delete payment confirmation */}
+      {paymentToDelete && (
+        <View style={styles.deleteConfirmOverlay}>
+          <View style={styles.deleteConfirmCard}>
+            <Text style={styles.deleteConfirmTitle}>Удалить платёж?</Text>
+            <Text style={styles.deleteConfirmText}>
+              Этот платёж будет удалён безвозвратно.
+            </Text>
+            <View style={styles.deleteConfirmActions}>
+              <TouchableOpacity
+                style={[styles.deleteConfirmBtn, styles.deleteConfirmCancel]}
+                onPress={() => setPaymentToDelete(null)}
+              >
+                <Text style={styles.deleteConfirmCancelText}>Отмена</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.deleteConfirmBtn, styles.deleteConfirmDanger]}
+                onPress={confirmDeletePayment}
+              >
+                <Text style={styles.deleteConfirmDangerText}>Удалить</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      )}
 
       {/* Filter panel */}
       {filterOpen && (
@@ -652,6 +675,67 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       textAlign: "center",
       paddingHorizontal: 40,
       fontFamily: "Inter_400Regular",
+    },
+    deleteConfirmOverlay: {
+      ...StyleSheet.absoluteFillObject,
+      backgroundColor: "rgba(0,0,0,0.45)",
+      alignItems: "center",
+      justifyContent: "center",
+      zIndex: 100,
+      padding: 24,
+    },
+    deleteConfirmCard: {
+      backgroundColor: colors.card,
+      borderRadius: 18,
+      padding: 22,
+      width: "100%",
+      maxWidth: 340,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.2,
+      shadowRadius: 24,
+      elevation: 10,
+    },
+    deleteConfirmTitle: {
+      fontSize: 18,
+      fontFamily: "Inter_700Bold",
+      color: colors.foreground,
+      marginBottom: 8,
+      textAlign: "center" as const,
+    },
+    deleteConfirmText: {
+      fontSize: 14,
+      color: colors.mutedForeground,
+      fontFamily: "Inter_400Regular",
+      textAlign: "center" as const,
+      marginBottom: 20,
+      lineHeight: 20,
+    },
+    deleteConfirmActions: {
+      flexDirection: "row",
+      gap: 10,
+    },
+    deleteConfirmBtn: {
+      flex: 1,
+      borderRadius: 12,
+      paddingVertical: 12,
+      alignItems: "center",
+    },
+    deleteConfirmCancel: {
+      backgroundColor: colors.border,
+    },
+    deleteConfirmCancelText: {
+      fontSize: 15,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.foreground,
+    },
+    deleteConfirmDanger: {
+      backgroundColor: colors.expense,
+    },
+    deleteConfirmDangerText: {
+      fontSize: 15,
+      fontFamily: "Inter_600SemiBold",
+      color: "#fff",
     },
   });
 }

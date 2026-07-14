@@ -3,7 +3,6 @@ import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
-  Alert,
   FlatList,
   Platform,
   StyleSheet,
@@ -58,6 +57,7 @@ export default function ObjectDetailScreen() {
   const [paymentModalVisible, setPaymentModalVisible] = useState(false);
   const [presetPaymentType, setPresetPaymentType] = useState<PaymentType | null>(null);
   const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false);
+  const [paymentToDelete, setPaymentToDelete] = useState<string | null>(null);
 
   const obj = useMemo(() => objects.find((o) => o.id === id), [objects, id]);
   const objPayments = useMemo(
@@ -97,6 +97,13 @@ export default function ObjectDetailScreen() {
     deleteObject(obj.id);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     router.back();
+  };
+  const confirmDeletePayment = () => {
+    if (paymentToDelete) {
+      deletePayment(paymentToDelete);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    }
+    setPaymentToDelete(null);
   };
 
   const openPayment = (type: PaymentType) => {
@@ -143,6 +150,31 @@ export default function ObjectDetailScreen() {
               <TouchableOpacity
                 style={[styles.deleteConfirmBtn, styles.deleteConfirmDanger]}
                 onPress={confirmDelete}
+              >
+                <Text style={styles.deleteConfirmDangerText}>Удалить</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      )}
+
+      {paymentToDelete && (
+        <View style={styles.deleteConfirmOverlay}>
+          <View style={styles.deleteConfirmCard}>
+            <Text style={styles.deleteConfirmTitle}>Удалить платёж?</Text>
+            <Text style={styles.deleteConfirmText}>
+              Этот платёж будет удалён безвозвратно.
+            </Text>
+            <View style={styles.deleteConfirmActions}>
+              <TouchableOpacity
+                style={[styles.deleteConfirmBtn, styles.deleteConfirmCancel]}
+                onPress={() => setPaymentToDelete(null)}
+              >
+                <Text style={styles.deleteConfirmCancelText}>Отмена</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.deleteConfirmBtn, styles.deleteConfirmDanger]}
+                onPress={confirmDeletePayment}
               >
                 <Text style={styles.deleteConfirmDangerText}>Удалить</Text>
               </TouchableOpacity>
@@ -240,7 +272,7 @@ export default function ObjectDetailScreen() {
                   {item.paid ? "оплачено" : "не оплачено"}
                 </Text>
               </View>
-              <TouchableOpacity onPress={() => deletePayment(item.id)} hitSlop={8}>
+              <TouchableOpacity onPress={() => setPaymentToDelete(item.id)} hitSlop={8}>
                 <Ionicons name="trash-outline" size={15} color={colors.mutedForeground} />
               </TouchableOpacity>
             </View>
