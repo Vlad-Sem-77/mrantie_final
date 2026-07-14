@@ -281,6 +281,14 @@ export default function StatsScreen() {
       {/* Row of 3 */}
       <View style={styles.row3}>
         <View style={[styles.squareCard, styles.flex1]}>
+          <Ionicons name="home-outline" size={20} color={colors.primary} />
+          <Text style={styles.squareValue}>{stats.totalObjects}</Text>
+          <Text style={styles.squareLabel}>Объекты</Text>
+          <Text style={styles.squareSubLabel}>
+            в аренде {stats.activeCount}
+          </Text>
+        </View>
+        <View style={[styles.squareCard, styles.flex1]}>
           <Ionicons name="trending-up-outline" size={20} color={colors.income} />
           <Text style={[styles.squareValue, { color: colors.income }]}>
             {fmt(stats.totalIncome)}
@@ -294,28 +302,16 @@ export default function StatsScreen() {
           </Text>
           <Text style={styles.squareLabel}>Расходы</Text>
         </View>
-        <View style={[styles.squareCard, styles.flex1]}>
-          <Ionicons name="list-outline" size={20} color={colors.primary} />
-          <Text style={styles.squareValue}>{stats.totalPayments}</Text>
-          <Text style={styles.squareLabel}>Платежей</Text>
-        </View>
       </View>
 
       {/* Row of 2 */}
       <View style={styles.row2}>
         <View style={[styles.squareCard, styles.flex1]}>
-          <Ionicons name="shield-checkmark-outline" size={20} color={colors.income} />
-          <Text style={[styles.squareValue, { color: colors.income }]}>
-            {fmt(stats.depositReceived)}
+          <Ionicons name="shield-outline" size={20} color={colors.primary} />
+          <Text style={[styles.squareValue, { color: stats.depositNet >= 0 ? colors.income : colors.expense }]}>
+            {fmt(stats.depositNet)}
           </Text>
-          <Text style={styles.squareLabel}>Залог получен</Text>
-        </View>
-        <View style={[styles.squareCard, styles.flex1]}>
-          <Ionicons name="shield-outline" size={20} color={colors.expense} />
-          <Text style={[styles.squareValue, { color: colors.expense }]}>
-            {fmt(stats.depositReturned)}
-          </Text>
-          <Text style={styles.squareLabel}>Залог возвращён</Text>
+          <Text style={styles.squareLabel}>Залог</Text>
         </View>
       </View>
 
@@ -503,6 +499,14 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       color: colors.mutedForeground,
       fontFamily: "Inter_500Medium",
       textAlign: "center",
+    },
+    squareSubLabel: {
+      fontSize: 9,
+      color: colors.mutedForeground,
+      fontFamily: "Inter_400Regular",
+      marginTop: 1,
+      opacity: 0.75,
+      textAlign: "center" as const,
     },
     sectionTitle: {
       fontSize: 17,

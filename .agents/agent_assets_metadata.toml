@@ -42,3 +42,9 @@ id = "fH8O1wwtMiEIrkduh4j9o"
 uri = "file://screenshots/rentier_updated.jpg"
 type = "image"
 title = "Мусье Рантье — после правок: ФИО под адресом, упрощённая форма нового объекта"
+
+[[outputs]]
+id = "_3hDnXh38oAoK70FoFPDi"
+uri = "file://screenshots/rentier_stats_updated.jpg"
+type = "image"
+title = "Статистика — Объекты, Доходы, Расходы, Залог"
