@@ -37,7 +37,7 @@
 ## Architecture decisions
 
 - All data stored locally via AsyncStorage — no backend required for MVP
-- Export/import via two TXT files: machine (JSON) for restore, human-readable report
+- Export/import via JSON backup for restore + human-readable TXT report
 - Payment types: аренда / коммуналка / залог получен / залог возвращён / прочее
 - Aренда and залог amounts are pre-filled from the object when adding payment
 - Статистика screen: summary tiles + per-object breakdown + save report button
@@ -47,8 +47,9 @@
 - Вкладка Объекты: список объектов с кнопкой + для добавления, переход в карточку объекта
 - Карточка объекта: инфо, метрики, кнопки быстрого добавления платежа (аренда/коммуналка/залог/прочее), история
 - Вкладка История: все платежи с фильтрами по объекту и периоду, итоги вверху
-- Вкладка Статистика: сводные плитки + список доходов по объектам + кнопка отчёта TXT
-- Экспорт: JSON-бэкап (.txt) для восстановления + читаемый отчёт TXT
+- Вкладка Статистика: сводные плитки + список доходов по объектам + меню «Выгрузка данных»
+- Экспорт: JSON-бэкап для переноса данных + читаемый отчёт TXT
+- Импорт: JSON-бэкап восстанавливается через «Загрузить JSON-отчёт» в меню «Выгрузка данных»
 
 ## User preferences
 
@@ -56,11 +57,13 @@
 - Язык: русский
 - Хранение: локально (AsyncStorage), потом возможно облако
 - Платежи добавляются вручную из карточки объекта
+- После любых правок в `artifacts/rentier` обязательно запускать `pnpm --filter @workspace/rentier run typecheck`
+- Изменения в мобильном приложении делаются только по явному указанию пользователя — без лишних доработок и расплывчатых вопросов
 
 ## Gotchas
 
 - Always run codegen after OpenAPI spec changes
-- expo-file-system and expo-sharing must match Expo SDK version (~19.0.x, ~14.0.x)
+- expo-file-system, expo-sharing and expo-document-picker must match Expo SDK version (~19.0.x, ~14.0.x, ~13.0.x)
 
 ## Pointers
 

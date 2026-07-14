@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
@@ -24,16 +25,45 @@ function fmt(n: number) {
   return n.toLocaleString("ru-RU") + " ₽";
 }
 
+function pickFileWeb(accept: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    if (typeof document === "undefined") {
+      resolve(null);
+      return;
+    }
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = accept;
+    input.style.display = "none";
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => resolve(null);
+    input.onchange = () => {
+      const file = input.files?.[0] ?? null;
+      if (!file) {
+        resolve(null);
+        return;
+      }
+      reader.readAsText(file);
+    };
+    document.body.appendChild(input);
+    input.click();
+    setTimeout(() => input.remove(), 1000);
+  });
+}
+
 function ExportMenu({
   visible,
   onClose,
   onReport,
   onBackup,
+  onImport,
 }: {
   visible: boolean;
   onClose: () => void;
   onReport: () => void;
   onBackup: () => void;
+  onImport: () => void;
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -87,6 +117,24 @@ function ExportMenu({
             </View>
             <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground} />
           </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => { onClose(); setTimeout(onImport, 250); }}
+          >
+            <View style={[styles.menuIcon, { backgroundColor: colors.income + "20" }]}>
+              <Ionicons name="cloud-download-outline" size={20} color={colors.income} />
+            </View>
+            <View style={styles.menuItemText}>
+              <Text style={[styles.menuItemTitle, { color: colors.income }]}>
+                Загрузить JSON-отчёт
+              </Text>
+              <Text style={styles.menuItemSub}>
+                восстановить данные из файла (.json)
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground} />
+          </TouchableOpacity>
         </View>
       </Pressable>
     </Modal>
@@ -96,7 +144,7 @@ function ExportMenu({
 export default function StatsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { objects, payments, exportData } = useApp();
+  const { objects, payments, exportData, importData } = useApp();
   const styles = makeStyles(colors);
   const [menuVisible, setMenuVisible] = useState(false);
 
@@ -240,6 +288,46 @@ export default function StatsScreen() {
   const handleExportMachine = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     saveFile(exportData(), "rentier_backup.json", "Сохранить резервную копию");
+  };
+
+  const handleImport = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    try {
+      let content: string | null = null;
+      if (Platform.OS === "web") {
+        content = await pickFileWeb(".json,application/json");
+      } else {
+        const result = await DocumentPicker.getDocumentAsync({
+          type: "application/json",
+          copyToCacheDirectory: true,
+        });
+        if (result.canceled) return;
+        const uri = result.assets[0].uri;
+        content = await FileSystem.readAsStringAsync(uri);
+      }
+      if (!content) return;
+      Alert.alert(
+        "Загрузить JSON-отчёт?",
+        "Текущие данные будут заменены данными из файла. Это действие нельзя отменить.",
+        [
+          { text: "Отмена", style: "cancel" },
+          {
+            text: "Заменить",
+            style: "destructive",
+            onPress: () => {
+              const ok = importData(content!);
+              if (ok) {
+                Alert.alert("Готово", "Данные загружены");
+              } else {
+                Alert.alert("Ошибка", "Не удалось прочитать файл. Проверьте формат JSON.");
+              }
+            },
+          },
+        ]
+      );
+    } catch {
+      Alert.alert("Ошибка", "Не удалось загрузить файл");
+    }
   };
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -410,6 +498,7 @@ export default function StatsScreen() {
         onClose={() => setMenuVisible(false)}
         onReport={handleExportReport}
         onBackup={handleExportMachine}
+        onImport={handleImport}
       />
     </View>
   );

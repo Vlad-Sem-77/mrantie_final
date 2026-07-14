@@ -66,3 +66,9 @@ id = "3qhLGKbTwxRwNIYcBpGCk"
 uri = "file://screenshots/rentier_history_v2.jpg"
 type = "image"
 title = "История — удаление платежа с подтверждением"
+
+[[outputs]]
+id = "NfPw4SexhDT1y5TIiGr2H"
+uri = "file://screenshots/rentier_stats_import.jpg"
+type = "image"
+title = "Экран Статистика — кнопка Выгрузка и новый пункт Загрузить JSON-отчёт"
