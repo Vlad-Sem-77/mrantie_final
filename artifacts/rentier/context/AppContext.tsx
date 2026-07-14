@@ -27,6 +27,7 @@ export interface RentalObject {
   expenses: ObjectExpense[]; // Расходы (коммуналка, налог, кап.ремонт, иное)
   deposit: number;
   status: ObjectStatus;
+  paymentDay?: number;       // День месяца для оплаты (1–31), опционально
   createdAt: string;
 }
 

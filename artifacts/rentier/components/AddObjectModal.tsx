@@ -48,6 +48,7 @@ export default function AddObjectModal({ visible, onClose, editObject }: Props) 
   const [expenses, setExpenses] = useState<ExpenseRow[]>([]);
   const [deposit, setDeposit] = useState("");
   const [status, setStatus] = useState<ObjectStatus>("active");
+  const [paymentDay, setPaymentDay] = useState("");
 
   React.useEffect(() => {
     if (editObject) {
@@ -64,6 +65,7 @@ export default function AddObjectModal({ visible, onClose, editObject }: Props) 
       );
       setDeposit(editObject.deposit.toString());
       setStatus(editObject.status);
+      setPaymentDay(editObject.paymentDay != null ? editObject.paymentDay.toString() : "");
     } else {
       setName("");
       setAddress("");
@@ -73,6 +75,7 @@ export default function AddObjectModal({ visible, onClose, editObject }: Props) 
       setExpenses([]);
       setDeposit("");
       setStatus("active");
+      setPaymentDay("");
     }
   }, [editObject, visible]);
 
@@ -107,6 +110,7 @@ export default function AddObjectModal({ visible, onClose, editObject }: Props) 
       .map((e) => ({ category: e.category, amount: parseFloat(e.amount) || 0 }))
       .filter((e) => e.amount > 0);
 
+    const parsedPaymentDay = parseInt(paymentDay);
     const data = {
       name: name.trim(),
       address: address.trim(),
@@ -116,6 +120,9 @@ export default function AddObjectModal({ visible, onClose, editObject }: Props) 
       expenses: parsedExpenses,
       deposit: parseFloat(deposit) || 0,
       status,
+      ...(parsedPaymentDay >= 1 && parsedPaymentDay <= 31
+        ? { paymentDay: parsedPaymentDay }
+        : { paymentDay: undefined }),
     };
 
     if (editObject) {
@@ -267,17 +274,35 @@ export default function AddObjectModal({ visible, onClose, editObject }: Props) 
             ))}
           </View>
 
-          {/* Залог */}
-          <View style={styles.section}>
-            <Text style={styles.label}>Залог, ₽</Text>
-            <TextInput
-              style={styles.input}
-              value={deposit}
-              onChangeText={setDeposit}
-              placeholder="0"
-              placeholderTextColor={colors.mutedForeground}
-              keyboardType="numeric"
-            />
+          {/* Залог + День оплаты */}
+          <View style={styles.row}>
+            <View style={[styles.section, styles.flex]}>
+              <Text style={styles.label}>Залог, ₽</Text>
+              <TextInput
+                style={styles.input}
+                value={deposit}
+                onChangeText={setDeposit}
+                placeholder="0"
+                placeholderTextColor={colors.mutedForeground}
+                keyboardType="numeric"
+              />
+            </View>
+            <View style={styles.spacer} />
+            <View style={[styles.section, styles.flex]}>
+              <Text style={styles.label}>День оплаты</Text>
+              <TextInput
+                style={styles.input}
+                value={paymentDay}
+                onChangeText={(v) => {
+                  const n = v.replace(/[^0-9]/g, "");
+                  setPaymentDay(n);
+                }}
+                placeholder="1–31"
+                placeholderTextColor={colors.mutedForeground}
+                keyboardType="numeric"
+                maxLength={2}
+              />
+            </View>
           </View>
 
           {/* Статус */}

@@ -23,10 +23,40 @@ function fmt(n: number) {
   return n.toLocaleString("ru-RU") + " ₽";
 }
 
+function daysInMonth(year: number, month: number): number {
+  // month is 0-based (Date.getMonth())
+  return new Date(year, month + 1, 0).getDate();
+}
+
+function useOverdue(obj: RentalObject): boolean {
+  const { payments } = useApp();
+  if (!obj.paymentDay || obj.status !== "active") return false;
+  const today = new Date();
+  const todayDay = today.getDate();
+  const currentMonth = today.getMonth();
+  const currentYear = today.getFullYear();
+  // Clamp paymentDay to the actual number of days in the current month
+  // e.g. paymentDay=31 in February (28 days) becomes effective day 28
+  const effectiveDueDay = Math.min(obj.paymentDay, daysInMonth(currentYear, currentMonth));
+  if (todayDay < effectiveDueDay) return false;
+  const hasPaid = payments.some(
+    (p) =>
+      p.objectId === obj.id &&
+      p.type === "rent" &&
+      p.paid &&
+      (() => {
+        const d = new Date(p.date);
+        return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+      })()
+  );
+  return !hasPaid;
+}
+
 function ObjectCard({ obj, index }: { obj: RentalObject; index: number }) {
   const colors = useColors();
   const styles = makeStyles(colors);
   const isActive = obj.status === "active";
+  const isOverdue = useOverdue(obj);
 
   return (
     <Animated.View entering={FadeInDown.delay(index * 60).springify()}>
@@ -53,11 +83,19 @@ function ObjectCard({ obj, index }: { obj: RentalObject; index: number }) {
               </Text>
             ) : null}
           </View>
-          <View style={[styles.statusBadge, isActive ? styles.statusActive : styles.statusVacant]}>
-            <View style={[styles.statusDot, { backgroundColor: isActive ? colors.income : colors.expense }]} />
-            <Text style={[styles.statusText, isActive ? styles.statusActiveText : styles.statusVacantText]}>
-              {isActive ? "Арендовано" : "Не арендовано"}
-            </Text>
+          <View style={styles.cardTopRight}>
+            {isOverdue && (
+              <View style={styles.overdueBadge}>
+                <Ionicons name="alert-circle-outline" size={12} color="#B45309" />
+                <Text style={styles.overdueText}>Нет оплаты</Text>
+              </View>
+            )}
+            <View style={[styles.statusBadge, isActive ? styles.statusActive : styles.statusVacant]}>
+              <View style={[styles.statusDot, { backgroundColor: isActive ? colors.income : colors.expense }]} />
+              <Text style={[styles.statusText, isActive ? styles.statusActiveText : styles.statusVacantText]}>
+                {isActive ? "Арендовано" : "Не арендовано"}
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -197,6 +235,24 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       color: colors.mutedForeground,
       marginTop: 2,
       fontFamily: "Inter_400Regular",
+    },
+    cardTopRight: {
+      alignItems: "flex-end",
+      gap: 5,
+    },
+    overdueBadge: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: 20,
+      backgroundColor: "#FEF3C7",
+    },
+    overdueText: {
+      fontSize: 11,
+      fontFamily: "Inter_600SemiBold",
+      color: "#B45309",
     },
     statusBadge: {
       flexDirection: "row",
