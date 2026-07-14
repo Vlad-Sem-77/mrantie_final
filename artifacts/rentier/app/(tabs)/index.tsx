@@ -117,6 +117,14 @@ function ObjectCard({ obj, index }: { obj: RentalObject; index: number }) {
                 {obj.address}
               </Text>
             ) : null}
+            {obj.tenant ? (
+              <View style={styles.tenantRow}>
+                <Ionicons name="person-outline" size={13} color={colors.mutedForeground} />
+                <Text style={styles.tenantText} numberOfLines={1}>
+                  {obj.tenant}
+                </Text>
+              </View>
+            ) : null}
           </View>
           <View style={styles.cardTopRight}>
             {isOverdue && (
@@ -157,14 +165,6 @@ function ObjectCard({ obj, index }: { obj: RentalObject; index: number }) {
           </View>
         </View>
 
-        {obj.tenant ? (
-          <View style={styles.tenantRow}>
-            <Ionicons name="person-outline" size={13} color={colors.mutedForeground} />
-            <Text style={styles.tenantText} numberOfLines={1}>
-              {obj.tenant}
-            </Text>
-          </View>
-        ) : null}
       </Pressable>
     </Animated.View>
   );
@@ -331,7 +331,7 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     tenantRow: {
       flexDirection: "row",
       alignItems: "center",
-      marginTop: 10,
+      marginTop: 4,
       gap: 5,
     },
     tenantText: {

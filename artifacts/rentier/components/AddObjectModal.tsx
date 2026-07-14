@@ -187,92 +187,94 @@ export default function AddObjectModal({ visible, onClose, editObject }: Props) 
             />
           </View>
 
-          {/* Аренда + Др. поступления */}
-          <View style={styles.row}>
-            <View style={[styles.section, styles.flex]}>
-              <Text style={styles.label}>Аренда, ₽</Text>
-              <TextInput
-                style={styles.input}
-                value={rent}
-                onChangeText={setRent}
-                placeholder="0"
-                placeholderTextColor={colors.mutedForeground}
-                keyboardType="numeric"
-              />
-            </View>
-            <View style={styles.spacer} />
-            <View style={[styles.section, styles.flex]}>
-              <Text style={styles.label}>Др. поступления, ₽</Text>
-              <TextInput
-                style={styles.input}
-                value={otherIncome}
-                onChangeText={setOtherIncome}
-                placeholder="0"
-                placeholderTextColor={colors.mutedForeground}
-                keyboardType="numeric"
-              />
-            </View>
+          {/* Аренда */}
+          <View style={styles.section}>
+            <Text style={styles.label}>Аренда, ₽</Text>
+            <TextInput
+              style={styles.input}
+              value={rent}
+              onChangeText={setRent}
+              placeholder="0"
+              placeholderTextColor={colors.mutedForeground}
+              keyboardType="numeric"
+            />
           </View>
 
-          {/* Расходы */}
-          <View style={styles.section}>
-            <View style={styles.expensesHeader}>
-              <Text style={styles.label}>Расходы, ₽</Text>
-              <TouchableOpacity onPress={addExpenseRow} style={styles.addExpenseBtn}>
-                <Ionicons name="add" size={15} color={colors.primary} />
-                <Text style={styles.addExpenseBtnText}>Добавить</Text>
-              </TouchableOpacity>
-            </View>
+          {/* Др. поступления + Расходы — только при редактировании */}
+          {isEdit && (
+            <>
+              <View style={styles.section}>
+                <Text style={styles.label}>Др. поступления, ₽</Text>
+                <TextInput
+                  style={styles.input}
+                  value={otherIncome}
+                  onChangeText={setOtherIncome}
+                  placeholder="0"
+                  placeholderTextColor={colors.mutedForeground}
+                  keyboardType="numeric"
+                />
+              </View>
 
-            {expenses.length === 0 && (
-              <Text style={styles.expensesEmpty}>Расходы не добавлены</Text>
-            )}
-
-            {expenses.map((exp, idx) => (
-              <View key={idx} style={styles.expenseCard}>
-                {/* Тип расхода */}
-                <View style={styles.categoryRow}>
-                  {ALL_CATEGORIES.map((cat) => (
-                    <Pressable
-                      key={cat}
-                      style={[
-                        styles.catBtn,
-                        exp.category === cat && styles.catBtnActive,
-                      ]}
-                      onPress={() => updateExpenseCategory(idx, cat)}
-                    >
-                      <Text
-                        style={[
-                          styles.catBtnText,
-                          exp.category === cat && styles.catBtnTextActive,
-                        ]}
-                      >
-                        {EXPENSE_LABELS[cat]}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-                {/* Сумма + удалить */}
-                <View style={styles.expenseAmountRow}>
-                  <TextInput
-                    style={[styles.input, styles.expenseAmountInput]}
-                    value={exp.amount}
-                    onChangeText={(v) => updateExpenseAmount(idx, v)}
-                    placeholder="Сумма, ₽"
-                    placeholderTextColor={colors.mutedForeground}
-                    keyboardType="numeric"
-                  />
-                  <TouchableOpacity
-                    onPress={() => removeExpenseRow(idx)}
-                    style={styles.expenseDeleteBtn}
-                    hitSlop={8}
-                  >
-                    <Ionicons name="trash-outline" size={18} color={colors.expense} />
+              <View style={styles.section}>
+                <View style={styles.expensesHeader}>
+                  <Text style={styles.label}>Расходы, ₽</Text>
+                  <TouchableOpacity onPress={addExpenseRow} style={styles.addExpenseBtn}>
+                    <Ionicons name="add" size={15} color={colors.primary} />
+                    <Text style={styles.addExpenseBtnText}>Добавить</Text>
                   </TouchableOpacity>
                 </View>
+
+                {expenses.length === 0 && (
+                  <Text style={styles.expensesEmpty}>Расходы не добавлены</Text>
+                )}
+
+                {expenses.map((exp, idx) => (
+                  <View key={idx} style={styles.expenseCard}>
+                    {/* Тип расхода */}
+                    <View style={styles.categoryRow}>
+                      {ALL_CATEGORIES.map((cat) => (
+                        <Pressable
+                          key={cat}
+                          style={[
+                            styles.catBtn,
+                            exp.category === cat && styles.catBtnActive,
+                          ]}
+                          onPress={() => updateExpenseCategory(idx, cat)}
+                        >
+                          <Text
+                            style={[
+                              styles.catBtnText,
+                              exp.category === cat && styles.catBtnTextActive,
+                            ]}
+                          >
+                            {EXPENSE_LABELS[cat]}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                    {/* Сумма + удалить */}
+                    <View style={styles.expenseAmountRow}>
+                      <TextInput
+                        style={[styles.input, styles.expenseAmountInput]}
+                        value={exp.amount}
+                        onChangeText={(v) => updateExpenseAmount(idx, v)}
+                        placeholder="Сумма, ₽"
+                        placeholderTextColor={colors.mutedForeground}
+                        keyboardType="numeric"
+                      />
+                      <TouchableOpacity
+                        onPress={() => removeExpenseRow(idx)}
+                        style={styles.expenseDeleteBtn}
+                        hitSlop={8}
+                      >
+                        <Ionicons name="trash-outline" size={18} color={colors.expense} />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                ))}
               </View>
-            ))}
-          </View>
+            </>
+          )}
 
           {/* Залог + День оплаты */}
           <View style={styles.row}>

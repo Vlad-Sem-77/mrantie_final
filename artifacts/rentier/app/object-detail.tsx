@@ -173,29 +173,6 @@ export default function ObjectDetailScreen() {
               </View>
             </View>
 
-            <View style={styles.metricsRow}>
-              <View style={styles.metricCard}>
-                <Text style={styles.metricLabel}>Аренда</Text>
-                <Text style={[styles.metricValue, { color: colors.income }]}>{fmt(obj.rent)}</Text>
-              </View>
-              {obj.otherIncome > 0 && (
-                <View style={styles.metricCard}>
-                  <Text style={styles.metricLabel}>Др. доходы</Text>
-                  <Text style={[styles.metricValue, { color: colors.income }]}>{fmt(obj.otherIncome)}</Text>
-                </View>
-              )}
-              <View style={styles.metricCard}>
-                <Text style={styles.metricLabel}>Расходы</Text>
-                <Text style={[styles.metricValue, { color: colors.expense }]}>
-                  {fmt((obj.expenses ?? []).reduce((s, e) => s + e.amount, 0))}
-                </Text>
-              </View>
-              <View style={styles.metricCard}>
-                <Text style={styles.metricLabel}>Залог</Text>
-                <Text style={styles.metricValue}>{fmt(obj.deposit)}</Text>
-              </View>
-            </View>
-
             <View style={styles.summaryCard}>
               <View style={styles.summaryItem}>
                 <Text style={styles.summaryLabel}>Получено</Text>
@@ -345,29 +322,6 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       color: colors.mutedForeground,
       fontFamily: "Inter_400Regular",
       flex: 1,
-    },
-    metricsRow: {
-      flexDirection: "row",
-      gap: 8,
-      marginBottom: 10,
-    },
-    metricCard: {
-      flex: 1,
-      backgroundColor: colors.card,
-      borderRadius: 12,
-      padding: 12,
-      alignItems: "center",
-    },
-    metricLabel: {
-      fontSize: 11,
-      color: colors.mutedForeground,
-      fontFamily: "Inter_400Regular",
-      marginBottom: 4,
-    },
-    metricValue: {
-      fontSize: 14,
-      fontFamily: "Inter_700Bold",
-      color: colors.foreground,
     },
     summaryCard: {
       backgroundColor: colors.card,

@@ -36,3 +36,9 @@ id = "53EF7xqXuNTGBcObBYF6T"
 uri = "file://screenshots/rentier_no_trash_main.jpg"
 type = "image"
 title = "Главный экран — корзина убрана из карточки объекта"
+
+[[outputs]]
+id = "fH8O1wwtMiEIrkduh4j9o"
+uri = "file://screenshots/rentier_updated.jpg"
+type = "image"
+title = "Мусье Рантье — после правок: ФИО под адресом, упрощённая форма нового объекта"
