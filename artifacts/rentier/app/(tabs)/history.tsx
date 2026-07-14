@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import { LinearGradient } from "expo-linear-gradient";
 import React, { useMemo, useState } from "react";
 import {
   FlatList,
@@ -339,36 +340,67 @@ export default function HistoryScreen() {
         </Animated.View>
       )}
 
-      {/* Compact stats row — доходы / расходы / итого */}
-      <View style={styles.summaryRowCompact}>
-        <View style={[styles.summaryCardCompact, { marginRight: 4 }]}>
-          <Text style={[styles.summaryNumCompact, { color: colors.income }]}>
+      {/* Big total card + square tiles like Stats screen */}
+      <LinearGradient
+        colors={
+          totals.income - totals.expense >= 0
+            ? [colors.income + "38", colors.income + "12"]
+            : [colors.expense + "38", colors.expense + "12"]
+        }
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.netCard}
+      >
+        <Text style={styles.netCardLabel}>Итого</Text>
+        <Text
+          style={[
+            styles.netCardValue,
+            {
+              color:
+                totals.income - totals.expense >= 0
+                  ? colors.income
+                  : colors.expense,
+            },
+          ]}
+        >
+          {totals.income - totals.expense >= 0 ? "+" : ""}
+          {fmt(totals.income - totals.expense)}
+        </Text>
+        <Text
+          style={[
+            styles.netCardSub,
+            {
+              color:
+                totals.income - totals.expense >= 0
+                  ? colors.income
+                  : colors.expense,
+              opacity: 0.75,
+            },
+          ]}
+        >
+          доходы минус расходы
+        </Text>
+      </LinearGradient>
+
+      <View style={styles.row3}>
+        <View style={[styles.squareCard, styles.flex1]}>
+          <Ionicons name="trending-up-outline" size={20} color={colors.income} />
+          <Text style={[styles.squareValue, { color: colors.income }]}>
             +{fmt(totals.income)}
           </Text>
-          <Text style={styles.summaryLblCompact}>доходы</Text>
+          <Text style={styles.squareLabel}>Доходы</Text>
         </View>
-        <View style={[styles.summaryCardCompact, { marginHorizontal: 4 }]}>
-          <Text style={[styles.summaryNumCompact, { color: colors.expense }]}>
+        <View style={[styles.squareCard, styles.flex1]}>
+          <Ionicons name="trending-down-outline" size={20} color={colors.expense} />
+          <Text style={[styles.squareValue, { color: colors.expense }]}>
             −{fmt(totals.expense)}
           </Text>
-          <Text style={styles.summaryLblCompact}>расходы</Text>
+          <Text style={styles.squareLabel}>Расходы</Text>
         </View>
-        <View style={[styles.summaryCardCompact, { marginLeft: 4 }]}>
-          <Text
-            style={[
-              styles.summaryNumCompact,
-              {
-                color:
-                  totals.income - totals.expense >= 0
-                    ? colors.income
-                    : colors.expense,
-              },
-            ]}
-          >
-            {totals.income - totals.expense >= 0 ? "+" : ""}
-            {fmt(totals.income - totals.expense)}
-          </Text>
-          <Text style={styles.summaryLblCompact}>итого</Text>
+        <View style={[styles.squareCard, styles.flex1]}>
+          <Ionicons name="list-outline" size={20} color={colors.primary} />
+          <Text style={styles.squareValue}>{totals.count}</Text>
+          <Text style={styles.squareLabel}>Платежей</Text>
         </View>
       </View>
 
@@ -541,34 +573,68 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       color: colors.primary,
       fontFamily: "Inter_600SemiBold",
     },
-    summaryRowCompact: {
+    netCard: {
+      marginHorizontal: 16,
+      marginBottom: 10,
+      borderRadius: 16,
+      paddingVertical: 20,
+      paddingHorizontal: 16,
+      alignItems: "center",
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.08,
+      shadowRadius: 8,
+      elevation: 3,
+    },
+    netCardLabel: {
+      fontSize: 12,
+      color: colors.foreground,
+      opacity: 0.7,
+      fontFamily: "Inter_500Medium",
+      letterSpacing: 0.5,
+      textTransform: "uppercase" as const,
+    },
+    netCardValue: {
+      fontSize: 32,
+      fontFamily: "Inter_700Bold",
+      marginTop: 4,
+    },
+    netCardSub: {
+      fontSize: 12,
+      fontFamily: "Inter_400Regular",
+      marginTop: 2,
+    },
+    row3: {
       flexDirection: "row",
       marginHorizontal: 16,
       marginBottom: 10,
+      gap: 8,
     },
-    summaryCardCompact: {
-      flex: 1,
+    squareCard: {
       backgroundColor: colors.card,
-      borderRadius: 10,
-      paddingVertical: 8,
-      paddingHorizontal: 6,
+      borderRadius: 12,
+      paddingVertical: 12,
+      paddingHorizontal: 8,
       alignItems: "center",
       shadowColor: "#000",
       shadowOffset: { width: 0, height: 1 },
       shadowOpacity: 0.05,
-      shadowRadius: 3,
+      shadowRadius: 4,
       elevation: 2,
     },
-    summaryNumCompact: {
-      fontSize: 12,
+    flex1: { flex: 1 },
+    squareValue: {
+      fontSize: 14,
       fontFamily: "Inter_700Bold",
       color: colors.foreground,
+      marginTop: 4,
     },
-    summaryLblCompact: {
-      fontSize: 9,
+    squareLabel: {
+      fontSize: 10,
       color: colors.mutedForeground,
       fontFamily: "Inter_400Regular",
-      marginTop: 1,
+      marginTop: 2,
+      textAlign: "center" as const,
     },
     list: { paddingHorizontal: 16, paddingTop: 2 },
     oval: {
