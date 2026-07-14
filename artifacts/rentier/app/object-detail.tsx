@@ -57,6 +57,7 @@ export default function ObjectDetailScreen() {
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [paymentModalVisible, setPaymentModalVisible] = useState(false);
   const [presetPaymentType, setPresetPaymentType] = useState<PaymentType | null>(null);
+  const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false);
 
   const obj = useMemo(() => objects.find((o) => o.id === id), [objects, id]);
   const objPayments = useMemo(
@@ -90,19 +91,12 @@ export default function ObjectDetailScreen() {
     );
   }
 
-  const handleDelete = () => {
-    Alert.alert("Удалить объект", `Удалить "${obj.name}" и все его платежи?`, [
-      { text: "Отмена", style: "cancel" },
-      {
-        text: "Удалить",
-        style: "destructive",
-        onPress: () => {
-          deleteObject(obj.id);
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-          router.back();
-        },
-      },
-    ]);
+  const handleDelete = () => setDeleteConfirmVisible(true);
+  const confirmDelete = () => {
+    setDeleteConfirmVisible(false);
+    deleteObject(obj.id);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    router.back();
   };
 
   const openPayment = (type: PaymentType) => {
@@ -123,14 +117,39 @@ export default function ObjectDetailScreen() {
           {obj.name}
         </Text>
         <View style={styles.headerActions}>
-          <TouchableOpacity onPress={() => setEditModalVisible(true)} style={styles.iconBtn}>
+          <TouchableOpacity onPress={() => setEditModalVisible(true)} style={styles.iconBtn} hitSlop={8}>
             <Ionicons name="create-outline" size={22} color={colors.primary} />
           </TouchableOpacity>
-          <TouchableOpacity onPress={handleDelete} style={styles.iconBtn}>
+          <TouchableOpacity onPress={handleDelete} style={styles.iconBtn} hitSlop={8}>
             <Ionicons name="trash-outline" size={22} color={colors.expense} />
           </TouchableOpacity>
         </View>
       </View>
+
+      {deleteConfirmVisible && (
+        <View style={styles.deleteConfirmOverlay}>
+          <View style={styles.deleteConfirmCard}>
+            <Text style={styles.deleteConfirmTitle}>Удалить объект?</Text>
+            <Text style={styles.deleteConfirmText}>
+              «{obj.name}» и все его платежи будут удалены безвозвратно.
+            </Text>
+            <View style={styles.deleteConfirmActions}>
+              <TouchableOpacity
+                style={[styles.deleteConfirmBtn, styles.deleteConfirmCancel]}
+                onPress={() => setDeleteConfirmVisible(false)}
+              >
+                <Text style={styles.deleteConfirmCancelText}>Отмена</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.deleteConfirmBtn, styles.deleteConfirmDanger]}
+                onPress={confirmDelete}
+              >
+                <Text style={styles.deleteConfirmDangerText}>Удалить</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      )}
 
       <FlatList
         data={objPayments}
@@ -300,7 +319,11 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       gap: 6,
     },
     iconBtn: {
-      padding: 6,
+      padding: 8,
+      minWidth: 40,
+      minHeight: 40,
+      alignItems: "center",
+      justifyContent: "center",
     },
     list: {
       paddingHorizontal: 16,
@@ -470,6 +493,67 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       fontSize: 13,
       color: colors.mutedForeground,
       fontFamily: "Inter_400Regular",
+    },
+    deleteConfirmOverlay: {
+      ...StyleSheet.absoluteFillObject,
+      backgroundColor: "rgba(0,0,0,0.45)",
+      alignItems: "center",
+      justifyContent: "center",
+      zIndex: 100,
+      padding: 24,
+    },
+    deleteConfirmCard: {
+      backgroundColor: colors.card,
+      borderRadius: 18,
+      padding: 22,
+      width: "100%",
+      maxWidth: 340,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.2,
+      shadowRadius: 24,
+      elevation: 10,
+    },
+    deleteConfirmTitle: {
+      fontSize: 18,
+      fontFamily: "Inter_700Bold",
+      color: colors.foreground,
+      marginBottom: 8,
+      textAlign: "center" as const,
+    },
+    deleteConfirmText: {
+      fontSize: 14,
+      color: colors.mutedForeground,
+      fontFamily: "Inter_400Regular",
+      textAlign: "center" as const,
+      marginBottom: 20,
+      lineHeight: 20,
+    },
+    deleteConfirmActions: {
+      flexDirection: "row",
+      gap: 10,
+    },
+    deleteConfirmBtn: {
+      flex: 1,
+      borderRadius: 12,
+      paddingVertical: 12,
+      alignItems: "center",
+    },
+    deleteConfirmCancel: {
+      backgroundColor: colors.border,
+    },
+    deleteConfirmCancelText: {
+      fontSize: 15,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.foreground,
+    },
+    deleteConfirmDanger: {
+      backgroundColor: colors.expense,
+    },
+    deleteConfirmDangerText: {
+      fontSize: 15,
+      fontFamily: "Inter_600SemiBold",
+      color: "#fff",
     },
   });
 }

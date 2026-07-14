@@ -30,3 +30,9 @@ id = "OgSq1MqjYGnAR_OBIOMjp"
 uri = "file://screenshots/rentier_delete_btn.jpg"
 type = "image"
 title = "Мусье Рантье — карточка объекта с кнопкой удаления"
+
+[[outputs]]
+id = "53EF7xqXuNTGBcObBYF6T"
+uri = "file://screenshots/rentier_no_trash_main.jpg"
+type = "image"
+title = "Главный экран — корзина убрана из карточки объекта"
