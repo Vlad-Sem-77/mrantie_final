@@ -67,20 +67,9 @@ function hasRentPaymentThisMonth(obj: RentalObject, payments: Payment[]) {
   );
 }
 
-function hasExpensePaymentThisMonth(obj: RentalObject, payments: Payment[]) {
-  const today = new Date();
-  const currentMonth = today.getMonth();
-  const currentYear = today.getFullYear();
-  const expenseTypes: PaymentType[] = ["utilities", "capital_repair", "tax", "other_expense"];
+function hasDepositReceived(obj: RentalObject, payments: Payment[]) {
   return payments.some(
-    (p) =>
-      p.objectId === obj.id &&
-      expenseTypes.includes(p.type) &&
-      p.paid &&
-      (() => {
-        const d = new Date(p.date);
-        return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
-      })()
+    (p) => p.objectId === obj.id && p.type === "deposit_received" && p.paid
   );
 }
 
@@ -91,7 +80,7 @@ function ObjectCard({ obj, index }: { obj: RentalObject; index: number }) {
   const isActive = obj.status === "active";
   const isOverdue = useOverdue(obj);
   const rentPaid = hasRentPaymentThisMonth(obj, payments);
-  const expensePaid = hasExpensePaymentThisMonth(obj, payments);
+  const depositReceived = hasDepositReceived(obj, payments);
 
   return (
     <Animated.View entering={FadeInDown.delay(index * 60).springify()}>
@@ -153,15 +142,10 @@ function ObjectCard({ obj, index }: { obj: RentalObject; index: number }) {
           </View>
           <View style={styles.metaSep} />
           <View style={styles.metaItem}>
-            <Text style={styles.metaLabel}>Расходы</Text>
-            <Text style={[styles.metaValue, { color: expensePaid ? colors.expense : colors.foreground }]}>
-              {fmt((obj.expenses ?? []).reduce((s, e) => s + e.amount, 0))}
-            </Text>
-          </View>
-          <View style={styles.metaSep} />
-          <View style={styles.metaItem}>
             <Text style={styles.metaLabel}>Залог</Text>
-            <Text style={styles.metaValue}>{fmt(obj.deposit)}</Text>
+            <Text style={styles.metaValue}>
+              {depositReceived ? "получен" : "не получен"}
+            </Text>
           </View>
         </View>
 

@@ -54,3 +54,15 @@ id = "ZNLL91Y3Mak34c0go8Rj5"
 uri = "file://screenshots/rentier_stats_2x2.jpg"
 type = "image"
 title = "Статистика — 2×2 сетка: Объекты / Залог, Доходы / Расходы"
+
+[[outputs]]
+id = "DffYl_HdXZ_sOcuLZOX9m"
+uri = "file://screenshots/rentier_main_v2.jpg"
+type = "image"
+title = "Главный экран — только Аренда и статус Залога"
+
+[[outputs]]
+id = "3qhLGKbTwxRwNIYcBpGCk"
+uri = "file://screenshots/rentier_history_v2.jpg"
+type = "image"
+title = "История — удаление платежа с подтверждением"

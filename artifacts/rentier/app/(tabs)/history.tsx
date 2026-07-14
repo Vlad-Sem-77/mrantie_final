@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useMemo, useState } from "react";
 import {
+  Alert,
   FlatList,
   Platform,
   Pressable,
@@ -149,6 +150,20 @@ export default function HistoryScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { payments, objects, deletePayment, togglePaymentPaid } = useApp();
+
+  const handleDeletePayment = (id: string) => {
+    Alert.alert("Удалить платёж", "Удалить этот платёж безвозвратно?", [
+      { text: "Отмена", style: "cancel" },
+      {
+        text: "Удалить",
+        style: "destructive",
+        onPress: () => {
+          deletePayment(id);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        },
+      },
+    ]);
+  };
   const [filterOpen, setFilterOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [filterObject, setFilterObject] = useState<string>("all");
@@ -389,7 +404,7 @@ export default function HistoryScreen() {
               ) : null}
               <PaymentOval
                 payment={item}
-                onDelete={() => deletePayment(item.id)}
+                onDelete={() => handleDeletePayment(item.id)}
                 onTogglePaid={() => togglePaymentPaid(item.id)}
               />
             </>

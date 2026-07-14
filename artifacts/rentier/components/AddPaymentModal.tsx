@@ -8,7 +8,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   TouchableOpacity,
@@ -52,7 +51,6 @@ export default function AddPaymentModal({ visible, onClose, selectedObject, pres
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [date, setDate] = useState(todayString);
-  const [paid, setPaid] = useState(true);
 
   React.useEffect(() => {
     if (!visible) return;
@@ -73,7 +71,6 @@ export default function AddPaymentModal({ visible, onClose, selectedObject, pres
     }
     setNote("");
     setDate(todayString());
-    setPaid(true);
   }, [visible]);
 
   // Update amount when type changes (after mount)
@@ -121,7 +118,7 @@ export default function AddPaymentModal({ visible, onClose, selectedObject, pres
       amount: amountNum,
       date,
       note: note.trim(),
-      paid,
+      paid: true,
     });
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     onClose();
@@ -225,19 +222,6 @@ export default function AddPaymentModal({ visible, onClose, selectedObject, pres
               placeholder="Необязательно"
               placeholderTextColor={colors.mutedForeground}
               multiline
-            />
-          </View>
-
-          <View style={[styles.section, styles.paidRow]}>
-            <View>
-              <Text style={styles.paidTitle}>Оплачено</Text>
-              <Text style={styles.paidSub}>Можно изменить в истории</Text>
-            </View>
-            <Switch
-              value={paid}
-              onValueChange={setPaid}
-              trackColor={{ false: colors.border, true: colors.income + "80" }}
-              thumbColor={paid ? colors.income : colors.mutedForeground}
             />
           </View>
 
@@ -364,25 +348,6 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     noteInput: {
       minHeight: 72,
       textAlignVertical: "top",
-    },
-    paidRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      backgroundColor: colors.card,
-      borderRadius: 12,
-      padding: 14,
-    },
-    paidTitle: {
-      fontSize: 15,
-      fontFamily: "Inter_600SemiBold",
-      color: colors.foreground,
-    },
-    paidSub: {
-      fontSize: 12,
-      color: colors.mutedForeground,
-      fontFamily: "Inter_400Regular",
-      marginTop: 2,
     },
   });
 }
