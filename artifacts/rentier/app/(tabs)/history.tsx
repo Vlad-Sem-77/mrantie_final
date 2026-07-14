@@ -334,28 +334,10 @@ export default function HistoryScreen() {
         </Animated.View>
       )}
 
-      {/* Stats grid — 2×2 как на экране Статистика */}
+      {/* Stats grid — итого сверху, доходы/расходы снизу */}
       <View style={styles.summaryGrid}>
         <View style={styles.summaryRow}>
-          <View style={[styles.summaryCard, { marginRight: 4 }]}>
-            <Text style={styles.summaryNum}>{totals.count}</Text>
-            <Text style={styles.summaryLbl}>платежей</Text>
-          </View>
-          <View style={[styles.summaryCard, { marginLeft: 4 }]}>
-            <Text style={[styles.summaryNum, { color: colors.income }]}>
-              +{fmt(totals.income)}
-            </Text>
-            <Text style={styles.summaryLbl}>доходы</Text>
-          </View>
-        </View>
-        <View style={styles.summaryRow}>
-          <View style={[styles.summaryCard, { marginRight: 4 }]}>
-            <Text style={[styles.summaryNum, { color: colors.expense }]}>
-              −{fmt(totals.expense)}
-            </Text>
-            <Text style={styles.summaryLbl}>расходы</Text>
-          </View>
-          <View style={[styles.summaryCard, { marginLeft: 4 }]}>
+          <View style={[styles.summaryCard, { marginRight: 0 }]}>
             <Text
               style={[
                 styles.summaryNum,
@@ -371,6 +353,20 @@ export default function HistoryScreen() {
               {fmt(totals.income - totals.expense)}
             </Text>
             <Text style={styles.summaryLbl}>итого</Text>
+          </View>
+        </View>
+        <View style={styles.summaryRow}>
+          <View style={[styles.summaryCard, { marginRight: 4 }]}>
+            <Text style={[styles.summaryNum, { color: colors.income }]}>
+              +{fmt(totals.income)}
+            </Text>
+            <Text style={styles.summaryLbl}>доходы</Text>
+          </View>
+          <View style={[styles.summaryCard, { marginLeft: 4 }]}>
+            <Text style={[styles.summaryNum, { color: colors.expense }]}>
+              −{fmt(totals.expense)}
+            </Text>
+            <Text style={styles.summaryLbl}>расходы</Text>
           </View>
         </View>
       </View>
