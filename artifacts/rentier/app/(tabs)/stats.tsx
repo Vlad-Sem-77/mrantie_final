@@ -103,42 +103,6 @@ export default function StatsScreen() {
   const stats = useMemo(() => {
     const activeObjects = objects.filter((o) => o.status === "active");
 
-    const totalMonthlyRent = activeObjects.reduce((s, o) => s + o.rent, 0);
-    const totalOtherIncome = activeObjects.reduce((s, o) => s + (o.otherIncome ?? 0), 0);
-    // Расходы: все объекты (в т.ч. пустующие)
-    const totalMonthlyExpenses = objects.reduce(
-      (s, o) => s + (o.expenses ?? []).reduce((es, e) => es + e.amount, 0),
-      0
-    );
-    const depositOwed = activeObjects.reduce((s, o) => s + o.deposit, 0);
-
-    const netIncome = totalMonthlyRent + totalOtherIncome - totalMonthlyExpenses;
-
-    const byObject = objects
-      .map((obj) => {
-        const isActive = obj.status === "active";
-        const totalExpenses = (obj.expenses ?? []).reduce((s, e) => s + e.amount, 0);
-        const income = isActive ? obj.rent + (obj.otherIncome ?? 0) : 0;
-        return {
-          id: obj.id,
-          name: obj.name,
-          address: obj.address,
-          status: obj.status,
-          net: income - totalExpenses,
-          rent: obj.rent,
-          otherIncome: obj.otherIncome ?? 0,
-          totalExpenses,
-          countsInTotal: isActive,
-        };
-      })
-      .sort((a, b) => {
-        if (a.countsInTotal !== b.countsInTotal) return a.countsInTotal ? -1 : 1;
-        return b.net - a.net;
-      });
-
-    // Фактически оплачено (из истории платежей)
-    let paidRent = 0;
-    let paidExpenses = 0;
     const incomeTypes: PaymentType[] = [
       "rent",
       "deposit_received",
@@ -153,22 +117,59 @@ export default function StatsScreen() {
       "other_expense",
       "deposit_returned",
     ];
-    for (const p of payments) {
-      if (incomeTypes.includes(p.type)) paidRent += p.amount;
-      if (expenseTypes.includes(p.type)) paidExpenses += p.amount;
-    }
+
+    const totalIncome = payments
+      .filter((p) => incomeTypes.includes(p.type))
+      .reduce((s, p) => s + p.amount, 0);
+    const totalExpense = payments
+      .filter((p) => expenseTypes.includes(p.type))
+      .reduce((s, p) => s + p.amount, 0);
+    const netCashFlow = totalIncome - totalExpense;
+
+    const depositReceived = payments
+      .filter((p) => p.type === "deposit_received")
+      .reduce((s, p) => s + p.amount, 0);
+    const depositReturned = payments
+      .filter((p) => p.type === "deposit_returned")
+      .reduce((s, p) => s + p.amount, 0);
+    const depositNet = depositReceived - depositReturned;
+
+    const byObject = objects
+      .map((obj) => {
+        const objPayments = payments.filter((p) => p.objectId === obj.id);
+        const income = objPayments
+          .filter((p) => incomeTypes.includes(p.type))
+          .reduce((s, p) => s + p.amount, 0);
+        const expense = objPayments
+          .filter((p) => expenseTypes.includes(p.type))
+          .reduce((s, p) => s + p.amount, 0);
+        return {
+          id: obj.id,
+          name: obj.name,
+          address: obj.address,
+          status: obj.status,
+          net: income - expense,
+          income,
+          expense,
+          countsInTotal: obj.status === "active",
+        };
+      })
+      .sort((a, b) => {
+        if (a.countsInTotal !== b.countsInTotal) return a.countsInTotal ? -1 : 1;
+        return b.net - a.net;
+      });
 
     return {
-      netIncome,
+      netCashFlow,
       totalObjects: objects.length,
       activeCount: activeObjects.length,
-      totalMonthlyRent,
-      totalOtherIncome,
-      totalMonthlyExpenses,
-      depositOwed,
+      totalIncome,
+      totalExpense,
+      depositReceived,
+      depositReturned,
+      depositNet,
+      totalPayments: payments.length,
       byObject,
-      paidRent,
-      paidExpenses,
     };
   }, [objects, payments]);
 
@@ -212,25 +213,23 @@ export default function StatsScreen() {
       `    ${now.toLocaleDateString("ru-RU")} ${now.toLocaleTimeString("ru-RU")}`,
       "==============================",
       "",
-      `Чистый доход (поступления - расходы): ${fmt(stats.netIncome)}`,
-      `Всего объектов:          ${stats.totalObjects}`,
-      `Активных (арендовано):   ${stats.activeCount}`,
-      `Аренда суммарная/мес:    ${fmt(stats.totalMonthlyRent)}`,
-      `Др. поступления/мес:     ${fmt(stats.totalOtherIncome)}`,
-      `Расходы суммарные/мес:   ${fmt(stats.totalMonthlyExpenses)}`,
-      `Залог к возврату:        ${fmt(stats.depositOwed)}`,
-      "",
-      `Фактически получено (аренда+прочее): ${fmt(stats.paidRent)}`,
-      `Фактически оплачено расходов:         ${fmt(stats.paidExpenses)}`,
+      `Итого (доходы - расходы): ${fmt(stats.netCashFlow)}`,
+      `Всего объектов:           ${stats.totalObjects}`,
+      `Активных (арендовано):    ${stats.activeCount}`,
+      `Доходы:                   ${fmt(stats.totalIncome)}`,
+      `Расходы:                  ${fmt(stats.totalExpense)}`,
+      `Залог получен:            ${fmt(stats.depositReceived)}`,
+      `Залог возвращён:          ${fmt(stats.depositReturned)}`,
+      `Залог сальдо:             ${fmt(stats.depositNet)}`,
       "",
       "------------------------------",
-      "СТАТИСТИКА ПО ОБЪЕКТАМ:",
+      "СТАТИСТИКА ПО ОБЪЕКТАМ (ФАКТ):",
       "------------------------------",
       ...stats.byObject.flatMap((obj) => [
         `${obj.status === "active" ? "● " : "○ "}${obj.name}`,
         ...(obj.address ? [`  Адрес: ${obj.address}`] : []),
-        `  Чистый доход: ${fmt(obj.net)}`,
-        `  Поступления: ${fmt(obj.rent + obj.otherIncome)} / Расходы: ${fmt(obj.totalExpenses)}`,
+        `  Итого:       ${fmt(obj.net)}`,
+        `  Доходы:      ${fmt(obj.income)} / Расходы: ${fmt(obj.expense)}`,
       ]),
       "",
       "==============================",
@@ -244,11 +243,11 @@ export default function StatsScreen() {
   };
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
-  const isPositive = stats.netIncome >= 0;
+  const isPositive = stats.netCashFlow >= 0;
 
   const ListHeader = (
     <>
-      {/* Big net income card */}
+      {/* Big net cash flow card */}
       <LinearGradient
         colors={
           isPositive
@@ -259,7 +258,7 @@ export default function StatsScreen() {
         end={{ x: 1, y: 1 }}
         style={styles.netCard}
       >
-        <Text style={styles.netCardLabel}>Чистый доход</Text>
+        <Text style={styles.netCardLabel}>Итого</Text>
         <Text
           style={[
             styles.netCardValue,
@@ -267,7 +266,7 @@ export default function StatsScreen() {
           ]}
         >
           {isPositive ? "+" : ""}
-          {fmt(stats.netIncome)}
+          {fmt(stats.netCashFlow)}
         </Text>
         <Text
           style={[
@@ -275,52 +274,48 @@ export default function StatsScreen() {
             { color: isPositive ? colors.income : colors.expense, opacity: 0.75 },
           ]}
         >
-          поступления минус расходы
+          доходы минус расходы
         </Text>
       </LinearGradient>
 
       {/* Row of 3 */}
       <View style={styles.row3}>
         <View style={[styles.squareCard, styles.flex1]}>
-          <Ionicons name="home-outline" size={20} color={colors.primary} />
-          <Text style={styles.squareValue}>{stats.totalObjects}</Text>
-          <Text style={styles.squareLabel}>Объекты</Text>
-        </View>
-        <View style={[styles.squareCard, styles.flex1]}>
-          <Ionicons name="checkmark-circle-outline" size={20} color={colors.income} />
+          <Ionicons name="trending-up-outline" size={20} color={colors.income} />
           <Text style={[styles.squareValue, { color: colors.income }]}>
-            {stats.activeCount}
+            {fmt(stats.totalIncome)}
           </Text>
-          <Text style={styles.squareLabel}>Арендовано</Text>
+          <Text style={styles.squareLabel}>Доходы</Text>
         </View>
         <View style={[styles.squareCard, styles.flex1]}>
-          <Ionicons name="shield-outline" size={20} color={colors.primary} />
-          <Text
-            style={styles.squareValue}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-          >
-            {fmt(stats.depositOwed)}
+          <Ionicons name="trending-down-outline" size={20} color={colors.expense} />
+          <Text style={[styles.squareValue, { color: colors.expense }]}>
+            {fmt(stats.totalExpense)}
           </Text>
-          <Text style={styles.squareLabel}>{"Залог\nк возврату"}</Text>
+          <Text style={styles.squareLabel}>Расходы</Text>
+        </View>
+        <View style={[styles.squareCard, styles.flex1]}>
+          <Ionicons name="list-outline" size={20} color={colors.primary} />
+          <Text style={styles.squareValue}>{stats.totalPayments}</Text>
+          <Text style={styles.squareLabel}>Платежей</Text>
         </View>
       </View>
 
       {/* Row of 2 */}
       <View style={styles.row2}>
         <View style={[styles.squareCard, styles.flex1]}>
-          <Ionicons name="trending-up-outline" size={20} color={colors.income} />
+          <Ionicons name="shield-checkmark-outline" size={20} color={colors.income} />
           <Text style={[styles.squareValue, { color: colors.income }]}>
-            {fmt(stats.totalMonthlyRent)}
+            {fmt(stats.depositReceived)}
           </Text>
-          <Text style={styles.squareLabel}>{"Аренда\nсуммарная"}</Text>
+          <Text style={styles.squareLabel}>Залог получен</Text>
         </View>
         <View style={[styles.squareCard, styles.flex1]}>
-          <Ionicons name="flash-outline" size={20} color={colors.expense} />
+          <Ionicons name="shield-outline" size={20} color={colors.expense} />
           <Text style={[styles.squareValue, { color: colors.expense }]}>
-            {fmt(stats.totalMonthlyExpenses)}
+            {fmt(stats.depositReturned)}
           </Text>
-          <Text style={styles.squareLabel}>{"Расходы\nсуммарные"}</Text>
+          <Text style={styles.squareLabel}>Залог возвращён</Text>
         </View>
       </View>
 
@@ -378,31 +373,18 @@ export default function StatsScreen() {
                 )}
               </View>
               <View style={styles.objectRight}>
-                {isActive ? (
-                  <>
-                    <Text
-                      style={[
-                        styles.objectNet,
-                        { color: item.net >= 0 ? colors.income : colors.expense },
-                      ]}
-                    >
-                      {item.net >= 0 ? "+" : ""}
-                      {fmt(item.net)}
-                    </Text>
-                    <Text style={styles.objectSub}>
-                      {fmt(item.rent + item.otherIncome)} / {fmt(item.totalExpenses)}
-                    </Text>
-                  </>
-                ) : (
-                  <>
-                    <Text style={[styles.objectNetVacant, { color: colors.expense }]}>
-                      −{fmt(item.totalExpenses)}
-                    </Text>
-                    <Text style={styles.objectSubVacant}>
-                      расходы
-                    </Text>
-                  </>
-                )}
+                <Text
+                  style={[
+                    styles.objectNet,
+                    { color: item.net >= 0 ? colors.income : colors.expense },
+                  ]}
+                >
+                  {item.net >= 0 ? "+" : ""}
+                  {fmt(item.net)}
+                </Text>
+                <Text style={styles.objectSub}>
+                  {fmt(item.income)} / {fmt(item.expense)}
+                </Text>
               </View>
             </View>
           );

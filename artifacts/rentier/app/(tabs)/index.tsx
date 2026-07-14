@@ -16,7 +16,7 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import AddObjectModal from "@/components/AddObjectModal";
-import { RentalObject, useApp } from "@/context/AppContext";
+import { Payment, PaymentType, RentalObject, useApp } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
 
 function fmt(n: number) {
@@ -52,11 +52,47 @@ function useOverdue(obj: RentalObject): boolean {
   return !hasPaid;
 }
 
+function hasRentPaymentThisMonth(obj: RentalObject, payments: Payment[]) {
+  const today = new Date();
+  const currentMonth = today.getMonth();
+  const currentYear = today.getFullYear();
+  return payments.some(
+    (p) =>
+      p.objectId === obj.id &&
+      p.type === "rent" &&
+      p.paid &&
+      (() => {
+        const d = new Date(p.date);
+        return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+      })()
+  );
+}
+
+function hasExpensePaymentThisMonth(obj: RentalObject, payments: Payment[]) {
+  const today = new Date();
+  const currentMonth = today.getMonth();
+  const currentYear = today.getFullYear();
+  const expenseTypes: PaymentType[] = ["utilities", "capital_repair", "tax", "other_expense"];
+  return payments.some(
+    (p) =>
+      p.objectId === obj.id &&
+      expenseTypes.includes(p.type) &&
+      p.paid &&
+      (() => {
+        const d = new Date(p.date);
+        return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+      })()
+  );
+}
+
 function ObjectCard({ obj, index }: { obj: RentalObject; index: number }) {
+  const { payments } = useApp();
   const colors = useColors();
   const styles = makeStyles(colors);
   const isActive = obj.status === "active";
   const isOverdue = useOverdue(obj);
+  const rentPaid = hasRentPaymentThisMonth(obj, payments);
+  const expensePaid = hasExpensePaymentThisMonth(obj, payments);
 
   return (
     <Animated.View entering={FadeInDown.delay(index * 60).springify()}>
@@ -104,12 +140,14 @@ function ObjectCard({ obj, index }: { obj: RentalObject; index: number }) {
         <View style={styles.cardBottom}>
           <View style={styles.metaItem}>
             <Text style={styles.metaLabel}>Аренда</Text>
-            <Text style={[styles.metaValue, { color: colors.income }]}>{fmt(obj.rent)}</Text>
+            <Text style={[styles.metaValue, { color: rentPaid ? colors.income : colors.foreground }]}>
+              {fmt(obj.rent)}
+            </Text>
           </View>
           <View style={styles.metaSep} />
           <View style={styles.metaItem}>
             <Text style={styles.metaLabel}>Расходы</Text>
-            <Text style={[styles.metaValue, { color: colors.expense }]}>
+            <Text style={[styles.metaValue, { color: expensePaid ? colors.expense : colors.foreground }]}>
               {fmt((obj.expenses ?? []).reduce((s, e) => s + e.amount, 0))}
             </Text>
           </View>

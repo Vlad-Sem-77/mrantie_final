@@ -18,3 +18,9 @@ id = "c1109fln1QrMHqqKnQs3b"
 uri = "file://screenshots/rentier_history_redesign.jpg"
 type = "image"
 title = "Мусье Рантье — главный экран (History обновлена)"
+
+[[outputs]]
+id = "wbj5l40Cip8JSo8uv-g0c"
+uri = "file://screenshots/rentier_final_check.jpg"
+type = "image"
+title = "Мусье Рантье — главный экран после исправлений"
