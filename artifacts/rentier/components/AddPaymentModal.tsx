@@ -27,10 +27,15 @@ interface Props {
 
 const PAYMENT_TYPES: { type: PaymentType; label: string; isIncome: boolean }[] = [
   { type: "rent", label: "Аренда", isIncome: true },
-  { type: "utilities", label: "Коммуналка", isIncome: false },
   { type: "deposit_received", label: "Залог получен", isIncome: true },
   { type: "deposit_returned", label: "Залог возвращён", isIncome: false },
-  { type: "other", label: "Прочее", isIncome: true },
+  { type: "utilities", label: "Оплата коммуналки", isIncome: false },
+  { type: "utilities_compensation", label: "Компенсация коммуналки", isIncome: true },
+  { type: "capital_repair", label: "Капремонт", isIncome: false },
+  { type: "tax", label: "Налог", isIncome: false },
+  { type: "other_income", label: "Иной доход", isIncome: true },
+  { type: "other_expense", label: "Иной расход", isIncome: false },
+  { type: "other", label: "Прочее (уст.)", isIncome: true },
 ];
 
 function todayString(): string {
@@ -60,6 +65,9 @@ export default function AddPaymentModal({ visible, onClose, selectedObject, pres
       setAmount(obj.rent.toString());
     } else if (targetType === "deposit_received" && obj) {
       setAmount(obj.deposit.toString());
+    } else if (targetType === "utilities" && obj) {
+      const utilitiesExpense = (obj.expenses ?? []).find((e) => e.category === "utilities");
+      setAmount(utilitiesExpense ? utilitiesExpense.amount.toString() : "");
     } else {
       setAmount("");
     }
@@ -75,7 +83,12 @@ export default function AddPaymentModal({ visible, onClose, selectedObject, pres
     if (!obj) return;
     if (newType === "rent") setAmount(obj.rent.toString());
     else if (newType === "deposit_received") setAmount(obj.deposit.toString());
-    else if (newType !== "utilities") setAmount("");
+    else if (newType === "utilities") {
+      const utilitiesExpense = (obj.expenses ?? []).find((e) => e.category === "utilities");
+      setAmount(utilitiesExpense ? utilitiesExpense.amount.toString() : "");
+    } else {
+      setAmount("");
+    }
   };
 
   const handleObjectChange = (id: string) => {
@@ -84,6 +97,10 @@ export default function AddPaymentModal({ visible, onClose, selectedObject, pres
     if (!obj) return;
     if (type === "rent") setAmount(obj.rent.toString());
     else if (type === "deposit_received") setAmount(obj.deposit.toString());
+    else if (type === "utilities") {
+      const utilitiesExpense = (obj.expenses ?? []).find((e) => e.category === "utilities");
+      setAmount(utilitiesExpense ? utilitiesExpense.amount.toString() : "");
+    }
   };
 
   const handleSave = () => {

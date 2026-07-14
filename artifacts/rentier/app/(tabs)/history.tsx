@@ -20,17 +20,27 @@ import { useColors } from "@/hooks/useColors";
 
 const TYPE_LABELS: Record<PaymentType, string> = {
   rent: "Аренда",
-  utilities: "Коммуналка",
+  utilities: "Оплата коммуналки",
+  utilities_compensation: "Компенсация коммуналки",
+  capital_repair: "Капремонт",
+  tax: "Налог",
   deposit_received: "Залог получен",
   deposit_returned: "Залог возвращён",
-  other: "Прочее",
+  other_income: "Иной доход",
+  other_expense: "Иной расход",
+  other: "Прочее (уст.)",
 };
 
 const TYPE_INCOME: Record<PaymentType, boolean> = {
   rent: true,
   utilities: false,
+  utilities_compensation: true,
+  capital_repair: false,
+  tax: false,
   deposit_received: true,
   deposit_returned: false,
+  other_income: true,
+  other_expense: false,
   other: true,
 };
 
@@ -60,13 +70,8 @@ function monthLabel(key: string): string {
 }
 
 function getTypeColor(type: PaymentType, colors: ReturnType<typeof useColors>): string {
-  switch (type) {
-    case "rent": return colors.income;
-    case "utilities": return colors.expense;
-    case "deposit_received": return colors.primary;
-    case "deposit_returned": return "#E57C35";
-    default: return colors.mutedForeground;
-  }
+  if (TYPE_INCOME[type]) return colors.income;
+  return colors.expense;
 }
 
 function PaymentOval({

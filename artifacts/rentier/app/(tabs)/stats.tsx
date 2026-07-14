@@ -17,7 +17,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useApp } from "@/context/AppContext";
+import { PaymentType, useApp } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
 
 function fmt(n: number) {
@@ -139,9 +139,23 @@ export default function StatsScreen() {
     // Фактически оплачено (из истории платежей)
     let paidRent = 0;
     let paidExpenses = 0;
+    const incomeTypes: PaymentType[] = [
+      "rent",
+      "deposit_received",
+      "utilities_compensation",
+      "other_income",
+      "other",
+    ];
+    const expenseTypes: PaymentType[] = [
+      "utilities",
+      "capital_repair",
+      "tax",
+      "other_expense",
+      "deposit_returned",
+    ];
     for (const p of payments) {
-      if (p.type === "rent" || p.type === "other") paidRent += p.amount;
-      if (p.type === "utilities") paidExpenses += p.amount;
+      if (incomeTypes.includes(p.type)) paidRent += p.amount;
+      if (expenseTypes.includes(p.type)) paidExpenses += p.amount;
     }
 
     return {

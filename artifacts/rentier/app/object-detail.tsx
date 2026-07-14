@@ -20,17 +20,27 @@ import { useColors } from "@/hooks/useColors";
 
 const TYPE_LABELS: Record<PaymentType, string> = {
   rent: "Аренда",
-  utilities: "Коммуналка",
+  utilities: "Оплата коммуналки",
+  utilities_compensation: "Компенсация коммуналки",
+  capital_repair: "Капремонт",
+  tax: "Налог",
   deposit_received: "Залог получен",
   deposit_returned: "Залог возвращён",
-  other: "Прочее",
+  other_income: "Иной доход",
+  other_expense: "Иной расход",
+  other: "Прочее (уст.)",
 };
 
 const TYPE_INCOME: Record<PaymentType, boolean> = {
   rent: true,
   utilities: false,
+  utilities_compensation: true,
+  capital_repair: false,
+  tax: false,
   deposit_received: true,
   deposit_returned: false,
+  other_income: true,
+  other_expense: false,
   other: true,
 };
 
@@ -196,7 +206,7 @@ export default function ObjectDetailScreen() {
                 </TouchableOpacity>
                 <TouchableOpacity style={[styles.payBtn, styles.payBtnUtils]} onPress={() => openPayment("utilities")}>
                   <Ionicons name="flash" size={20} color={colors.expense} />
-                  <Text style={[styles.payBtnText, { color: colors.expense }]}>Расход</Text>
+                  <Text style={[styles.payBtnText, { color: colors.expense }]}>Расходы</Text>
                   <Text style={[styles.payBtnAmount, { color: colors.expense }]}>
                     {fmt((obj.expenses ?? []).reduce((s, e) => s + e.amount, 0))}
                   </Text>
@@ -207,10 +217,6 @@ export default function ObjectDetailScreen() {
                   <Ionicons name="shield-checkmark" size={20} color={colors.primary} />
                   <Text style={[styles.payBtnText, { color: colors.primary }]}>Залог</Text>
                   <Text style={[styles.payBtnAmount, { color: colors.primary }]}>{fmt(obj.deposit)}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={[styles.payBtn, styles.payBtnOther]} onPress={() => openPayment("other")}>
-                  <Ionicons name="add-circle-outline" size={20} color={colors.mutedForeground} />
-                  <Text style={[styles.payBtnText, { color: colors.mutedForeground }]}>Прочее</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -401,10 +407,6 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     payBtnDeposit: {
       backgroundColor: colors.primary + "12",
       borderColor: colors.primary + "40",
-    },
-    payBtnOther: {
-      backgroundColor: colors.muted,
-      borderColor: colors.border,
     },
     payBtnText: {
       fontSize: 11,

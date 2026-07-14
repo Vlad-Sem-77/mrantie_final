@@ -30,7 +30,17 @@ export interface RentalObject {
   createdAt: string;
 }
 
-export type PaymentType = "rent" | "utilities" | "deposit_received" | "deposit_returned" | "other";
+export type PaymentType =
+  | "rent"
+  | "utilities"
+  | "utilities_compensation"
+  | "capital_repair"
+  | "tax"
+  | "deposit_received"
+  | "deposit_returned"
+  | "other_income"
+  | "other_expense"
+  | "other";
 
 export interface Payment {
   id: string;

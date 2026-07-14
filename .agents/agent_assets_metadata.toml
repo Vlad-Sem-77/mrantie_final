@@ -6,3 +6,9 @@ id = "1wb_AZzGIJ--h-fwIPX-n"
 uri = "file://screenshots/rentier_index.jpg"
 type = "image"
 title = "Мусье Рантье — главный экран"
+
+[[outputs]]
+id = "2hc_nz8ideJNSgXMavmaw"
+uri = "file://screenshots/rentier_payment_types.jpg"
+type = "image"
+title = "Мусье Рантье — главный экран после обновления типов платежей"
